@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.egg-info/
+dist/
+build/
+
+# R
+.Rhistory
+.RData
+
+# IDE
+.vscode/
+.idea/
+
+# Local paths / scratch
+pfad/
+
+# Patient data & generated outputs (do not commit)
+*.xlsx
+*.pdf
+*.pptx
+*_bundle.json
+*_hallmarks.png
+*.png
+out/
+
+local_settings.py
