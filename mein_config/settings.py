@@ -76,9 +76,9 @@ WSGI_APPLICATION = 'mein_config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': '',          # Name der Datenbank, die Sie in MySQL erstellt haben
+        'NAME': '',          # Name der Datenbank, die in MySQL erstellt wurde
         'USER': '',
-        'PASSWORD': '',   # Ihr selbst vergebenes MySQL-root-Passwort
+        'PASSWORD': '',
         'HOST': '127.0.0.1',
         'PORT': '3306',
     }
