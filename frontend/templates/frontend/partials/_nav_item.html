@@ -1,12 +1,13 @@
+{% load i18n %}
 {# Wiederverwendbarer Navigationspunkt.
    Erwartet: label, section, icon, url; optional soon=True.
    active_section kommt aus dem View-Context. #}
 <a href="{{ url }}"
    class="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors
-          {% if active_section == section %}bg-teal-50 text-teal-700{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">
+          {% if active_section == section %}bg-brand text-white{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white{% endif %}">
     {% include "frontend/partials/_icon.html" with name=icon %}
     <span>{{ label }}</span>
     {% if soon %}
-    <span class="ml-auto rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400">bald</span>
+    <span class="ml-auto rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:bg-slate-700 dark:text-slate-400">{% translate "bald" %}</span>
     {% endif %}
 </a>

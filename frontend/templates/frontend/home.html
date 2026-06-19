@@ -1,20 +1,20 @@
 {% extends "frontend/base.html" %}
+{% load i18n %}
 
 {% block content %}
 <div class="mb-6">
-    <h2 class="text-lg font-semibold text-slate-900">Willkommen im Labor-Dashboard</h2>
-    <p class="mt-1 text-sm text-slate-500">
-        Das UI-Grundgerüst steht. Inhalte (laufende Läufe, Probenstatus, Kennzahlen,
-        „Aktuelles", Kalender) folgen in einem späteren Schritt.
+    <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{% translate "Willkommen im Labor-Dashboard" %}</h2>
+    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        {% translate "Das UI-Grundgerüst steht. Inhalte wie laufende Läufe, Probenstatus, Kennzahlen, Aktuelles und Kalender folgen in einem späteren Schritt." %}
     </p>
 </div>
 
 {# Platzhalter-Kacheln, um den Inhaltsbereich im Shell zu zeigen #}
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
     {% for card in placeholder_cards %}
-    <div class="flex h-32 flex-col justify-between rounded-xl border border-dashed border-slate-200 bg-white p-5">
-        <span class="text-sm font-medium text-slate-600">{{ card }}</span>
-        <span class="text-xs text-slate-400">Platzhalter · folgt</span>
+    <div class="flex h-32 flex-col justify-between rounded-xl border border-dashed border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
+        <span class="text-sm font-medium text-slate-600 dark:text-slate-200">{{ card }}</span>
+        <span class="text-xs text-slate-400 dark:text-slate-500">{% translate "Platzhalter · folgt" %}</span>
     </div>
     {% endfor %}
 </div>

@@ -1,13 +1,14 @@
-{% load static %}
+{% load static i18n %}
+{% get_current_language as LANGUAGE_CODE %}
 <!DOCTYPE html>
-<html lang="de" class="h-full">
+<html lang="{{ LANGUAGE_CODE }}" class="h-full {% if theme == 'dark' %}dark{% endif %}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}{{ page_title|default:"Übersicht" }} · Molekularpathologie LIMS{% endblock %}</title>
+    <title>{% block title %}{{ page_title|default:_("Übersicht") }} · Molekularpathologie LIMS{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'frontend/css/app.css' %}">
 </head>
-<body class="h-full bg-slate-50 text-slate-800 antialiased">
+<body class="h-full bg-slate-50 text-slate-800 antialiased dark:bg-slate-900 dark:text-slate-200">
     <div class="flex h-full">
 
         {% include "frontend/partials/_sidebar.html" %}

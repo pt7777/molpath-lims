@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  darkMode: "class",
   content: [
     "./frontend/templates/**/*.html",
     "./labor/templates/**/*.html",
@@ -7,10 +8,11 @@ module.exports = {
   ],
   theme: {
     extend: {
-      // Klinische, ruhige Akzentfarbe – wird in Schritt 1 ausgebaut.
+      // Akzentfarbe in beiden Modi (hell & dunkel).
       colors: {
         brand: {
-          DEFAULT: "#0d9488", // teal-600
+          DEFAULT: "#2c3e50",
+          strong: "#24323f",
         },
       },
     },

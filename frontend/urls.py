@@ -6,4 +6,5 @@ app_name = "frontend"
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("ui/theme/", views.set_theme, name="set_theme"),
 ]

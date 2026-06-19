@@ -1,0 +1,89 @@
+# English translation for the molecular-pathology LIMS frontend.
+# Source language is German (msgids are German). Single-line entries only,
+# compiled with tools/compile_messages.py (no gettext on this system).
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\n"
+
+msgid "Dashboard"
+msgstr "Dashboard"
+
+msgid "Navigation"
+msgstr "Navigation"
+
+msgid "Laborworkflow"
+msgstr "Lab workflow"
+
+msgid "Geräte & Reagenzien"
+msgstr "Devices & reagents"
+
+msgid "Nutzerbereich"
+msgstr "User area"
+
+msgid "bald"
+msgstr "soon"
+
+msgid "LIMS · interne Vorabversion"
+msgstr "LIMS · internal preview"
+
+msgid "Übersicht"
+msgstr "Overview"
+
+msgid "Suche … (folgt)"
+msgstr "Search … (coming soon)"
+
+msgid "Nicht angemeldet"
+msgstr "Not signed in"
+
+msgid "Profil (folgt)"
+msgstr "Profile (coming soon)"
+
+msgid "Admin-Bereich"
+msgstr "Admin area"
+
+msgid "Abmelden"
+msgstr "Sign out"
+
+msgid "Anmelden"
+msgstr "Sign in"
+
+msgid "Heller Modus"
+msgstr "Light mode"
+
+msgid "Dunkler Modus"
+msgstr "Dark mode"
+
+msgid "Sprache"
+msgstr "Language"
+
+msgid "Deutsch"
+msgstr "German"
+
+msgid "Englisch"
+msgstr "English"
+
+msgid "Willkommen im Labor-Dashboard"
+msgstr "Welcome to the lab dashboard"
+
+msgid "Das UI-Grundgerüst steht. Inhalte wie laufende Läufe, Probenstatus, Kennzahlen, Aktuelles und Kalender folgen in einem späteren Schritt."
+msgstr "The UI skeleton is in place. Content such as running runs, sample status, key figures, news and calendar will follow in a later step."
+
+msgid "Platzhalter · folgt"
+msgstr "Placeholder · coming soon"
+
+msgid "Laufende NGS-Läufe"
+msgstr "Running NGS runs"
+
+msgid "Proben im Workflow"
+msgstr "Samples in workflow"
+
+msgid "Reagenzien unter Mindestbestand"
+msgstr "Reagents below minimum stock"
+
+msgid "Offene Aufgaben"
+msgstr "Open tasks"
+
+msgid "Anstehende Wartungen"
+msgstr "Upcoming maintenance"
+
+msgid "Aktuelles"
+msgstr "News"
