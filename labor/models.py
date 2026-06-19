@@ -1,163 +1,485 @@
+"""
+Django-Models fuer das Molekularpathologie-LIMS.
+
+Abgeleitet aus SQL_2_revised_v2.sql. Abgedeckt ist die Workflow-Kerndomaene
+(Probe -> Prozessschritte -> Reagenzienverbrauch) inkl. der direkt benoetigten
+Stammdaten. Periphere Module (Rollen/Rechte, Dokumente, Kalender, Wartung,
+Ringversuche/Kontrollen, Telefon, Panel-Attribute) folgen demselben Muster und
+sind hier bewusst ausgespart, um den Fokus auf das Geforderte zu halten.
+
+Mapping SQL -> ORM (bewusste Abweichungen):
+* PROCESSSTEP nutzt im ORM einen Surrogat-Schluessel (id) statt des zusammen-
+  gesetzten Schluessels (sample, step_type, nucleic_acid_type) -- Django
+  unterstuetzt keine Fremdschluessel auf zusammengesetzte Primaerschluessel.
+  Der fachliche Schluessel bleibt als UniqueConstraint erhalten.
+* Die Subtypen erben per Multi-Table-Inheritance von ProcessStep (konkrete
+  Basisklasse). ProcessStep ist damit echte Tabelle und FK-Ziel fuer den
+  Reagenzienverbrauch -- genau das, was eine Python-abstrakte Basis nicht
+  leisten koennte.
+* Der Diskriminator step_type wird in save() jedes Subtyps automatisch gesetzt;
+  die Subtyp-CHECKs der DDL werden so zu Anwendungsinvarianten.
+
+Zielversion: Django >= 5.1 (CheckConstraint(condition=...)), MySQL 8.0.16+.
+"""
+
+from django.core.exceptions import ObjectDoesNotExist
+from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models import Prefetch, Q, Sum
 
 
-# ---------------------------------------------------------------------------
-# Stammdaten / Lookup-Tabellen
-# ---------------------------------------------------------------------------
-
-class Panel(models.Model):
-    """Sequenzier-Panel (z. B. Lung, PAN)."""
-
-    name = models.CharField("Panel", max_length=50, unique=True)
-    beschreibung = models.CharField("Beschreibung", max_length=255, blank=True)
-
-    class Meta:
-        verbose_name = "Panel"
-        verbose_name_plural = "Panels"
-        ordering = ["name"]
-
-    def __str__(self):
-        return self.name
-
-
-class Diagnose(models.Model):
-    """Tumor-/Diagnose-Schlüssel (z. B. NSCLC, Kolon-Ca.)."""
-
-    bezeichnung = models.CharField("Diagnose", max_length=100, unique=True)
-
-    class Meta:
-        verbose_name = "Diagnose"
-        verbose_name_plural = "Diagnosen"
-        ordering = ["bezeichnung"]
-
-    def __str__(self):
-        return self.bezeichnung
-
-
-class Mitarbeiter(models.Model):
-    """Labormitarbeiter; in der Excel über das Kürzel referenziert."""
-
-    kuerzel = models.CharField("Kürzel", max_length=10, unique=True)
-    name = models.CharField("Name", max_length=100, blank=True)
-    aktiv = models.BooleanField("Aktiv", default=True)
-
-    class Meta:
-        verbose_name = "Mitarbeiter"
-        verbose_name_plural = "Mitarbeiter"
-        ordering = ["kuerzel"]
-
-    def __str__(self):
-        return self.kuerzel
-
-
-# ---------------------------------------------------------------------------
-# Kern-Entitäten
-# ---------------------------------------------------------------------------
+# =====================================================================
+#  Stammdaten
+# =====================================================================
 
 class Patient(models.Model):
-    """Patient – pseudonymisiert (kein Klarname in der DB)."""
-
-    pseudonym = models.CharField("Pseudonym", max_length=50, unique=True)
-    geburtsdatum = models.DateField("Geburtsdatum", null=True, blank=True)
+    patient_id = models.CharField(max_length=30, primary_key=True)
+    last_name = models.CharField(max_length=100)
+    first_name = models.CharField(max_length=100)
+    birth_date = models.DateField()
+    gender = models.CharField(max_length=10, blank=True)
 
     class Meta:
-        verbose_name = "Patient"
-        verbose_name_plural = "Patienten"
-        ordering = ["pseudonym"]
+        db_table = "PATIENT"
 
     def __str__(self):
-        return self.pseudonym
+        return f"{self.last_name}, {self.first_name}"
 
 
-class Probe(models.Model):
-    """Eine Zeile des Laufzettels: eine Probe im NGS-Workflow."""
+class Diagnosis(models.Model):
+    diagnosis_id = models.AutoField(primary_key=True)
+    diagnosis_name = models.CharField(max_length=150, unique=True)
+    icd_10_code = models.CharField(max_length=30, blank=True)
+    icd_o_code = models.CharField(max_length=30, blank=True)
 
-    intern_id = models.CharField("Intern ID", max_length=20)
-    probe_id = models.CharField("Probe ID", max_length=50)
+    class Meta:
+        db_table = "DIAGNOSIS"
+        verbose_name_plural = "diagnoses"
 
-    patient = models.ForeignKey(
-        Patient, on_delete=models.PROTECT, related_name="proben",
-        verbose_name="Patient",
+    def __str__(self):
+        return self.diagnosis_name
+
+
+class Device(models.Model):
+    inventory_number = models.CharField(max_length=30, primary_key=True)
+    device_name = models.CharField(max_length=150)
+    manufacturer = models.CharField(max_length=100, blank=True)
+    location = models.CharField(max_length=100, blank=True)
+    purchase_date = models.DateField(null=True, blank=True)
+
+    class Meta:
+        db_table = "DEVICE"
+
+    def __str__(self):
+        return f"{self.device_name} ({self.inventory_number})"
+
+
+class Employee(models.Model):
+    initials = models.CharField(max_length=10, primary_key=True)
+    last_name = models.CharField(max_length=100)
+    first_name = models.CharField(max_length=100)
+    email = models.EmailField(max_length=100, blank=True)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "EMPLOYEE"
+
+    def __str__(self):
+        return self.initials
+
+
+class Method(models.Model):
+    method_id = models.AutoField(primary_key=True)
+    method_name = models.CharField(max_length=100, unique=True)
+    method_type = models.CharField(max_length=100)
+    description = models.CharField(max_length=255, blank=True)
+    sequencing_platform = models.CharField(max_length=100, blank=True)
+    pcr_type = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        db_table = "METHOD"
+
+    def __str__(self):
+        return self.method_name
+
+
+class Panel(models.Model):
+    panel_id = models.AutoField(primary_key=True)
+    panel_name = models.CharField(max_length=100, unique=True)
+    description = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        db_table = "PANEL"
+
+    def __str__(self):
+        return self.panel_name
+
+
+class Reagent(models.Model):
+    article_number = models.CharField(max_length=30, primary_key=True)
+    reagent_name = models.CharField(max_length=150)
+    manufacturer = models.CharField(max_length=150, blank=True)
+    unit = models.CharField(max_length=30)               # Basiseinheit (ul, ng, Stk ...)
+    current_stock = models.IntegerField()
+    minimum_stock = models.IntegerField()
+
+    class Meta:
+        db_table = "REAGENT"
+
+    def __str__(self):
+        return f"{self.reagent_name} ({self.article_number})"
+
+    @property
+    def below_minimum(self):
+        return self.current_stock < self.minimum_stock
+
+
+class ReagentLot(models.Model):
+    lot_id = models.CharField(max_length=30, primary_key=True)
+    article = models.ForeignKey(
+        Reagent, on_delete=models.PROTECT, related_name="lots",
+        db_column="article_number",
     )
-    panel = models.ForeignKey(
-        Panel, on_delete=models.PROTECT, related_name="proben",
-        verbose_name="Panel", null=True, blank=True,
-    )
-    diagnose = models.ForeignKey(
-        Diagnose, on_delete=models.SET_NULL, related_name="proben",
-        verbose_name="Diagnose", null=True, blank=True,
-    )
+    expiry_date = models.DateField(null=True, blank=True)
+    received_date = models.DateField(null=True, blank=True)
 
-    eingangsdatum = models.DateField("Eingang", null=True, blank=True)
-    block = models.CharField("Block", max_length=20, blank=True)
-    tumoranteil = models.DecimalField(
-        "Tumoranteil (TA)", max_digits=4, decimal_places=2,
-        null=True, blank=True,
-        help_text="Anteil 0–1 (z. B. 0,80 = 80 %)",
+    class Meta:
+        db_table = "REAGENT_LOT"
+
+    def __str__(self):
+        return f"{self.article_id} / {self.lot_id}"
+
+    def consumed(self):
+        """Gesamter dokumentierter Verbrauch dieser Charge (Verbrauchstracking)."""
+        return self.usages.aggregate(total=Sum("quantity_used"))["total"] or 0
+
+
+class SequencingRun(models.Model):
+    run_id = models.CharField(max_length=30, primary_key=True)
+    run_date = models.DateField()
+    device = models.ForeignKey(
+        Device, on_delete=models.PROTECT, related_name="runs",
+        db_column="inventory_number",
     )
 
     class Meta:
-        verbose_name = "Probe"
-        verbose_name_plural = "Proben"
-        ordering = ["-eingangsdatum", "intern_id"]
+        db_table = "SEQUENCINGRUN"
+
+    def __str__(self):
+        return self.run_id
+
+
+# =====================================================================
+#  Manager / QuerySets  (vor den Models definiert, da via as_manager()
+#  in den Model-Bodies referenziert; Model-Referenzen sind lazy)
+# =====================================================================
+
+class ProcessStepQuerySet(models.QuerySet):
+    """Optimierte Ladepfade ab Schrittebene."""
+
+    def with_actor(self):
+        return self.select_related("initials")
+
+    def with_subtypes(self):
+        # Reverse-OneToOne der MTI-Kinder -> ein Query mit LEFT JOINs.
+        return self.select_related(
+            "sectioning", "isolation", "libraryprep", "sequencingloading",
+        )
+
+    def with_reagents(self):
+        # Schritt -> Verbrauch -> Charge -> Artikel
+        return self.prefetch_related(
+            Prefetch(
+                "reagent_usages",
+                queryset=UsesReagent.objects.select_related("lot__article"),
+            )
+        )
+
+    def full(self):
+        return self.with_actor().with_subtypes().with_reagents()
+
+
+class SampleQuerySet(models.QuerySet):
+    def with_clinical(self):
+        return self.select_related("patient", "diagnosis")
+
+    def with_workflow(self):
+        """Probe -> Schritte (prefetch) -> Subtyp (join) -> Reagenzienchargen."""
+        steps = (
+            ProcessStep.objects
+            .with_actor()
+            .with_subtypes()
+            .with_reagents()
+            .order_by("step_date", "step_type")
+        )
+        return self.with_clinical().prefetch_related(
+            Prefetch("process_steps", queryset=steps)
+        )
+
+
+# =====================================================================
+#  Probe
+# =====================================================================
+
+class Sample(models.Model):
+    class Material(models.TextChoices):
+        FFPE = "FFPE", "FFPE-Gewebe"
+        LIQUID_BIOPSY = "LB", "Liquid Biopsy"
+        FRESH = "FRESH", "Frischgewebe"
+
+    sample_id = models.AutoField(primary_key=True)
+    hist_sample_id = models.CharField(max_length=30)
+    internal_id = models.CharField(max_length=30, unique=True)
+    entry_date = models.DateField()
+    material_type = models.CharField(max_length=20, choices=Material.choices)
+    is_repeat = models.BooleanField(default=False)              # Wiederholer (wdh)
+    block = models.CharField(max_length=10, blank=True)
+    tumor_content = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,  # LB: kein Tumorgehalt
+    )
+    remark = models.CharField(max_length=255, blank=True)
+    patient = models.ForeignKey(
+        Patient, on_delete=models.PROTECT, related_name="samples",
+        db_column="patient_id",
+    )
+    diagnosis = models.ForeignKey(
+        Diagnosis, on_delete=models.PROTECT, related_name="samples",
+        db_column="diagnosis_id",
+    )
+    panels = models.ManyToManyField(Panel, through="SamplePanel", related_name="samples")
+    methods = models.ManyToManyField(Method, through="SampleMethod", related_name="samples")
+
+    objects = SampleQuerySet.as_manager()
+
+    class Meta:
+        db_table = "SAMPLE"
         constraints = [
-            models.UniqueConstraint(
-                fields=["intern_id", "eingangsdatum"],
-                name="uniq_intern_id_pro_eingang",
+            models.CheckConstraint(
+                name="chk_sample_tumor_content",
+                condition=Q(material_type="LB") | Q(tumor_content__isnull=False),
             ),
         ]
 
     def __str__(self):
-        return f"{self.intern_id} ({self.probe_id})"
+        return self.internal_id
+
+    @property
+    def is_liquid_biopsy(self):
+        return self.material_type == self.Material.LIQUID_BIOPSY
+
+    def total_reads(self):
+        """Abgeleitete 'Summe Reads' ueber alle Sequencing-Loading-Zeilen der Probe."""
+        return (
+            SequencingLoading.objects
+            .filter(sample=self)
+            .aggregate(total=Sum("reads"))["total"] or 0
+        )
 
 
-# ---------------------------------------------------------------------------
-# Workflow / Laufzettel-Schritte
-# ---------------------------------------------------------------------------
+# =====================================================================
+#  Prozessschritte – konkrete Basisklasse + Subtypen (Multi-Table-Inheritance)
+# =====================================================================
 
-class Prozessschritt(models.Model):
-    """Ein Arbeitsschritt einer Probe (Isolierung, Library Prep, Sequenzierung).
+class ProcessStep(models.Model):
+    """
+    Konkreter Supertyp aller Prozessschritte.
 
-    Fehlt der Schritt zu einer Probe, ist er noch nicht erledigt – daraus
-    lässt sich der Bearbeitungsstatus der Probe ableiten.
+    Konkret (nicht abstract), weil:
+      * UsesReagent per FK auf einen generischen Schritt zeigen muss,
+      * man 'alle Schritte einer Probe' typunabhaengig abfragen will.
+    Eine Zeile entsteht erst beim Durchfuehren des Schritts.
     """
 
-    class Typ(models.TextChoices):
-        ISOLIERUNG = "ISO", "Isolierung"
-        LIBRARY_PREP = "LIB", "Library Prep"
-        SEQUENZIERUNG = "SEQ", "Sequenzierung"
+    class StepType(models.TextChoices):
+        SECTIONING = "SECTIONING", "Schnitte"
+        ISOLATION = "ISOLATION", "Isolierung"
+        LIBRARY_PREP = "LIBRARY_PREP", "Library Preparation"
+        SEQUENCING_LOADING = "SEQUENCING_LOADING", "Beladung Sequenzierer"
 
-    probe = models.ForeignKey(
-        Probe, on_delete=models.CASCADE, related_name="schritte",
-        verbose_name="Probe",
-    )
-    schritt_typ = models.CharField("Schritt", max_length=3, choices=Typ.choices)
-    datum = models.DateField("Datum", null=True, blank=True)
-    mitarbeiter = models.ForeignKey(
-        Mitarbeiter, on_delete=models.SET_NULL, related_name="schritte",
-        verbose_name="Bearbeiter", null=True, blank=True,
-    )
+    class NucleicAcid(models.TextChoices):
+        DNA = "DNA", "DNA"
+        RNA = "RNA", "RNA"
+        NONE = "NONE", "n/a (probenweit)"
 
-    # Schritt-spezifische Messwerte (v. a. Isolierung)
-    konzentration = models.DecimalField(
-        "Konzentration [ng/µl]", max_digits=8, decimal_places=2,
-        null=True, blank=True,
+    _SUBTYPE_ACCESSOR = {
+        StepType.SECTIONING: "sectioning",
+        StepType.ISOLATION: "isolation",
+        StepType.LIBRARY_PREP: "libraryprep",
+        StepType.SEQUENCING_LOADING: "sequencingloading",
+    }
+
+    sample = models.ForeignKey(
+        Sample, on_delete=models.CASCADE, related_name="process_steps",
+        db_column="sample_id",
     )
-    negativ_kontrolle = models.CharField(
-        "Negativ-Kontrolle", max_length=50, blank=True,
+    step_type = models.CharField(max_length=30, choices=StepType.choices)
+    nucleic_acid_type = models.CharField(max_length=10, choices=NucleicAcid.choices)
+    step_date = models.DateField()
+    initials = models.ForeignKey(
+        Employee, on_delete=models.PROTECT, related_name="process_steps",
+        db_column="initials",
     )
-    bemerkung = models.CharField("Bemerkung", max_length=255, blank=True)
+    remark = models.CharField(max_length=255, blank=True)
+
+    objects = ProcessStepQuerySet.as_manager()
 
     class Meta:
-        verbose_name = "Prozessschritt"
-        verbose_name_plural = "Prozessschritte"
-        ordering = ["probe", "schritt_typ"]
+        db_table = "PROCESSSTEP"
         constraints = [
             models.UniqueConstraint(
-                fields=["probe", "schritt_typ"],
-                name="uniq_schritt_pro_probe",
+                fields=["sample", "step_type", "nucleic_acid_type"],
+                name="uq_processstep_business_key",
+            ),
+            models.CheckConstraint(
+                name="chk_processstep_nat",
+                condition=Q(nucleic_acid_type__in=["DNA", "RNA", "NONE"]),
             ),
         ]
 
     def __str__(self):
-        return f"{self.probe.intern_id} – {self.get_schritt_typ_display()}"
+        return f"#{self.sample_id} · {self.get_step_type_display()} · {self.nucleic_acid_type}"
+
+    @property
+    def detail(self):
+        """Liefert die konkrete Subtyp-Instanz (oder None)."""
+        accessor = self._SUBTYPE_ACCESSOR.get(self.step_type)
+        if not accessor:
+            return None
+        try:
+            return getattr(self, accessor)
+        except ObjectDoesNotExist:
+            return None
+
+
+class Sectioning(ProcessStep):
+    """Schritt 2: Schnitte (probenweit)."""
+    section_count = models.PositiveIntegerField()
+
+    class Meta:
+        db_table = "SECTIONING"
+
+    def save(self, *args, **kwargs):
+        self.step_type = ProcessStep.StepType.SECTIONING
+        self.nucleic_acid_type = ProcessStep.NucleicAcid.NONE
+        super().save(*args, **kwargs)
+
+
+class Isolation(ProcessStep):
+    """Schritt 3: DNA-/RNA-Isolierung."""
+    concentration = models.DecimalField(max_digits=8, decimal_places=2)   # ng/ul
+    negative_control_ltb = models.BooleanField()                          # LTB ok?
+
+    class Meta:
+        db_table = "ISOLATION"
+
+    def save(self, *args, **kwargs):
+        self.step_type = ProcessStep.StepType.ISOLATION
+        super().save(*args, **kwargs)
+
+
+class LibraryPrep(ProcessStep):
+    """Schritt 4: Library Preparation (je Nukleinsaeure)."""
+    run = models.ForeignKey(
+        SequencingRun, on_delete=models.PROTECT, related_name="library_preps",
+        db_column="run_id",
+    )
+    index_i7 = models.CharField(max_length=20)            # z.B. BC N7 / BC N70#
+    index_i5 = models.CharField(max_length=20)            # z.B. BC S5 / BC S502
+    conc_quantus = models.DecimalField(max_digits=8, decimal_places=2)
+    conc_tapestation = models.DecimalField(max_digits=8, decimal_places=2)
+    fragment_length_bp = models.PositiveIntegerField()
+    dna_volume_ul = models.DecimalField(max_digits=8, decimal_places=2)
+    h2o_volume_ul = models.DecimalField(max_digits=8, decimal_places=2)
+    input_ng = models.DecimalField(max_digits=8, decimal_places=2)
+    upcr_spec = models.CharField(max_length=50, blank=True)
+    gender_check_date = models.DateField(null=True, blank=True)
+    gender_check_initials = models.ForeignKey(
+        Employee, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="gender_checks", db_column="gender_check_initials",
+    )
+    block_remark = models.CharField(max_length=255, blank=True)
+    dilution_remark = models.CharField(max_length=255, blank=True)
+    comment = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        db_table = "LIBRARY_PREP"
+
+    def save(self, *args, **kwargs):
+        self.step_type = ProcessStep.StepType.LIBRARY_PREP
+        super().save(*args, **kwargs)
+
+
+class SequencingLoading(ProcessStep):
+    """Schritt 5: Beladung Sequenziergeraet (je Nukleinsaeure)."""
+    measured_conc_qubit = models.DecimalField(max_digits=8, decimal_places=2)
+    dilution_factor = models.DecimalField(max_digits=8, decimal_places=2)
+    sample_conc = models.DecimalField(max_digits=8, decimal_places=2)
+    estimated_library_size_bp = models.PositiveIntegerField()
+    molarity_nm = models.DecimalField(max_digits=8, decimal_places=2)
+    final_4nm = models.DecimalField(max_digits=8, decimal_places=2)
+    library_ul = models.DecimalField(max_digits=8, decimal_places=2)
+    reads = models.PositiveBigIntegerField()
+    ffpe_bp = models.PositiveIntegerField(null=True, blank=True)
+    ccfna_bp = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta:
+        db_table = "SEQUENCING_LOADING"
+
+    def save(self, *args, **kwargs):
+        self.step_type = ProcessStep.StepType.SEQUENCING_LOADING
+        super().save(*args, **kwargs)
+
+
+# =====================================================================
+#  Reagenzienverbrauch (auf Chargenebene, mit Menge)
+# =====================================================================
+
+class UsesReagent(models.Model):
+    process_step = models.ForeignKey(
+        ProcessStep, on_delete=models.CASCADE, related_name="reagent_usages",
+    )
+    lot = models.ForeignKey(
+        ReagentLot, on_delete=models.PROTECT, related_name="usages",
+        db_column="lot_id",
+    )
+    quantity_used = models.DecimalField(
+        max_digits=10, decimal_places=2, validators=[MinValueValidator(0)],
+    )
+    unit = models.CharField(max_length=30)               # i.d.R. = Reagent.unit
+
+    class Meta:
+        db_table = "USES_REAGENT"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["process_step", "lot"], name="uq_uses_reagent",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.lot_id}: {self.quantity_used} {self.unit}"
+
+
+# =====================================================================
+#  M:N-Durchgangstabellen
+# =====================================================================
+
+class SamplePanel(models.Model):
+    sample = models.ForeignKey(Sample, on_delete=models.CASCADE, db_column="sample_id")
+    panel = models.ForeignKey(Panel, on_delete=models.PROTECT, db_column="panel_id")
+
+    class Meta:
+        db_table = "SAMPLE_PANEL"
+        constraints = [
+            models.UniqueConstraint(fields=["sample", "panel"], name="uq_sample_panel"),
+        ]
+
+
+class SampleMethod(models.Model):
+    sample = models.ForeignKey(Sample, on_delete=models.CASCADE, db_column="sample_id")
+    method = models.ForeignKey(Method, on_delete=models.PROTECT, db_column="method_id")
+
+    class Meta:
+        db_table = "SAMPLE_METHOD"
+        constraints = [
+            models.UniqueConstraint(fields=["sample", "method"], name="uq_sample_method"),
+        ]
