@@ -1,0 +1,26 @@
+{# App-Navigation. Desktop-first (klinischer Arbeitsplatz). #}
+<aside class="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
+
+    {# Markenkopf #}
+    <div class="flex h-16 shrink-0 items-center gap-3 border-b border-slate-200 px-6">
+        <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-600 text-sm font-semibold text-white">MP</span>
+        <span class="leading-tight">
+            <span class="block text-sm font-semibold text-slate-900">Molekularpathologie</span>
+            <span class="block text-xs text-slate-400">LIMS</span>
+        </span>
+    </div>
+
+    {# Navigation #}
+    <nav class="flex-1 space-y-1 px-3 py-4">
+        <p class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Navigation</p>
+        {% include "frontend/partials/_nav_item.html" with label="Dashboard" section="dashboard" icon="home" url="/" %}
+        {% include "frontend/partials/_nav_item.html" with label="Laborworkflow" section="workflow" icon="workflow" url="#" soon=True %}
+        {% include "frontend/partials/_nav_item.html" with label="Geräte & Reagenzien" section="inventory" icon="devices" url="#" soon=True %}
+        {% include "frontend/partials/_nav_item.html" with label="Nutzerbereich" section="user" icon="users" url="#" soon=True %}
+    </nav>
+
+    {# Fußzeile #}
+    <div class="border-t border-slate-200 px-6 py-3 text-xs text-slate-400">
+        LIMS · interne Vorabversion
+    </div>
+</aside>

@@ -4,15 +4,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Molekularpathologie LIMS{% endblock %}</title>
+    <title>{% block title %}{{ page_title|default:"Übersicht" }} · Molekularpathologie LIMS{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'frontend/css/app.css' %}">
 </head>
 <body class="h-full bg-slate-50 text-slate-800 antialiased">
-    {# Schritt 0: nur Platzhalter. Sidebar/Topbar/Layout folgen in Schritt 1. #}
-    {% block body %}
-        <main class="min-h-full">
-            {% block content %}{% endblock %}
-        </main>
-    {% endblock %}
+    <div class="flex h-full">
+
+        {% include "frontend/partials/_sidebar.html" %}
+
+        {# Hauptspalte: Topbar (sticky) + scrollbarer Inhalt #}
+        <div class="flex min-w-0 flex-1 flex-col">
+
+            {% include "frontend/partials/_topbar.html" %}
+
+            <main class="flex-1 overflow-y-auto">
+                <div class="mx-auto max-w-7xl px-6 py-6">
+                    {% include "frontend/partials/_messages.html" %}
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+
+        </div>
+    </div>
 </body>
 </html>
