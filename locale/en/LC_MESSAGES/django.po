@@ -87,3 +87,21 @@ msgstr "Upcoming maintenance"
 
 msgid "Aktuelles"
 msgstr "News"
+
+msgid "UI-Komponenten"
+msgstr "UI components"
+
+msgid "Eingegangen"
+msgstr "Received"
+
+msgid "In Bearbeitung"
+msgstr "In progress"
+
+msgid "Abgeschlossen"
+msgstr "Completed"
+
+msgid "Fehlgeschlagen"
+msgstr "Failed"
+
+msgid "Pausiert"
+msgstr "On hold"
