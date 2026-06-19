@@ -41,6 +41,8 @@ class Patient(models.Model):
 
     class Meta:
         db_table = "PATIENT"
+        verbose_name = "Patient"
+        verbose_name_plural = "Patienten"
 
     def __str__(self):
         return f"{self.last_name}, {self.first_name}"
@@ -54,7 +56,8 @@ class Diagnosis(models.Model):
 
     class Meta:
         db_table = "DIAGNOSIS"
-        verbose_name_plural = "diagnoses"
+        verbose_name = "Diagnose"
+        verbose_name_plural = "Diagnosen"
 
     def __str__(self):
         return self.diagnosis_name
@@ -69,6 +72,8 @@ class Device(models.Model):
 
     class Meta:
         db_table = "DEVICE"
+        verbose_name = "Gerät"
+        verbose_name_plural = "Geräte"
 
     def __str__(self):
         return f"{self.device_name} ({self.inventory_number})"
@@ -83,6 +88,8 @@ class Employee(models.Model):
 
     class Meta:
         db_table = "EMPLOYEE"
+        verbose_name = "Mitarbeiter"
+        verbose_name_plural = "Mitarbeiter"
 
     def __str__(self):
         return self.initials
@@ -98,6 +105,8 @@ class Method(models.Model):
 
     class Meta:
         db_table = "METHOD"
+        verbose_name = "Methode"
+        verbose_name_plural = "Methoden"
 
     def __str__(self):
         return self.method_name
@@ -110,6 +119,8 @@ class Panel(models.Model):
 
     class Meta:
         db_table = "PANEL"
+        verbose_name = "Panel"
+        verbose_name_plural = "Panels"
 
     def __str__(self):
         return self.panel_name
@@ -125,6 +136,8 @@ class Reagent(models.Model):
 
     class Meta:
         db_table = "REAGENT"
+        verbose_name = "Reagenz"
+        verbose_name_plural = "Reagenzien"
 
     def __str__(self):
         return f"{self.reagent_name} ({self.article_number})"
@@ -145,6 +158,8 @@ class ReagentLot(models.Model):
 
     class Meta:
         db_table = "REAGENT_LOT"
+        verbose_name = "Reagenzcharge"
+        verbose_name_plural = "Reagenzchargen"
 
     def __str__(self):
         return f"{self.article_id} / {self.lot_id}"
@@ -164,6 +179,8 @@ class SequencingRun(models.Model):
 
     class Meta:
         db_table = "SEQUENCINGRUN"
+        verbose_name = "Sequenzierlauf"
+        verbose_name_plural = "Sequenzierläufe"
 
     def __str__(self):
         return self.run_id
@@ -224,7 +241,7 @@ class SampleQuerySet(models.QuerySet):
 class Sample(models.Model):
     class Material(models.TextChoices):
         FFPE = "FFPE", "FFPE-Gewebe"
-        LIQUID_BIOPSY = "LB", "Liquid Biopsy"
+        LIQUID_BIOPSY = "LB", "Flüssigbiopsie"
         FRESH = "FRESH", "Frischgewebe"
 
     sample_id = models.AutoField(primary_key=True)
@@ -253,6 +270,8 @@ class Sample(models.Model):
 
     class Meta:
         db_table = "SAMPLE"
+        verbose_name = "Probe"
+        verbose_name_plural = "Proben"
         constraints = [
             models.CheckConstraint(
                 name="chk_sample_tumor_content",
@@ -293,13 +312,13 @@ class ProcessStep(models.Model):
     class StepType(models.TextChoices):
         SECTIONING = "SECTIONING", "Schnitte"
         ISOLATION = "ISOLATION", "Isolierung"
-        LIBRARY_PREP = "LIBRARY_PREP", "Library Preparation"
-        SEQUENCING_LOADING = "SEQUENCING_LOADING", "Beladung Sequenzierer"
+        LIBRARY_PREP = "LIBRARY_PREP", "Bibliotheksvorbereitung"
+        SEQUENCING_LOADING = "SEQUENCING_LOADING", "Sequenzierbeladung"
 
     class NucleicAcid(models.TextChoices):
         DNA = "DNA", "DNA"
         RNA = "RNA", "RNA"
-        NONE = "NONE", "n/a (probenweit)"
+        NONE = "NONE", "keine (probenweit)"
 
     _SUBTYPE_ACCESSOR = {
         StepType.SECTIONING: "sectioning",
@@ -325,6 +344,8 @@ class ProcessStep(models.Model):
 
     class Meta:
         db_table = "PROCESSSTEP"
+        verbose_name = "Prozessschritt"
+        verbose_name_plural = "Prozessschritte"
         constraints = [
             models.UniqueConstraint(
                 fields=["sample", "step_type", "nucleic_acid_type"],
@@ -357,6 +378,8 @@ class Sectioning(ProcessStep):
 
     class Meta:
         db_table = "SECTIONING"
+        verbose_name = "Schnitt"
+        verbose_name_plural = "Schnitte"
 
     def save(self, *args, **kwargs):
         self.step_type = ProcessStep.StepType.SECTIONING
@@ -371,6 +394,8 @@ class Isolation(ProcessStep):
 
     class Meta:
         db_table = "ISOLATION"
+        verbose_name = "Isolierung"
+        verbose_name_plural = "Isolierungen"
 
     def save(self, *args, **kwargs):
         self.step_type = ProcessStep.StepType.ISOLATION
@@ -403,6 +428,8 @@ class LibraryPrep(ProcessStep):
 
     class Meta:
         db_table = "LIBRARY_PREP"
+        verbose_name = "Bibliotheksvorbereitung"
+        verbose_name_plural = "Bibliotheksvorbereitungen"
 
     def save(self, *args, **kwargs):
         self.step_type = ProcessStep.StepType.LIBRARY_PREP
@@ -424,6 +451,8 @@ class SequencingLoading(ProcessStep):
 
     class Meta:
         db_table = "SEQUENCING_LOADING"
+        verbose_name = "Sequenzierbeladung"
+        verbose_name_plural = "Sequenzierbeladungen"
 
     def save(self, *args, **kwargs):
         self.step_type = ProcessStep.StepType.SEQUENCING_LOADING
@@ -449,6 +478,8 @@ class UsesReagent(models.Model):
 
     class Meta:
         db_table = "USES_REAGENT"
+        verbose_name = "Reagenzienverbrauch"
+        verbose_name_plural = "Reagenzienverbräuche"
         constraints = [
             models.UniqueConstraint(
                 fields=["process_step", "lot"], name="uq_uses_reagent",
@@ -469,6 +500,8 @@ class SamplePanel(models.Model):
 
     class Meta:
         db_table = "SAMPLE_PANEL"
+        verbose_name = "Probe-Panel"
+        verbose_name_plural = "Probe-Panels"
         constraints = [
             models.UniqueConstraint(fields=["sample", "panel"], name="uq_sample_panel"),
         ]
@@ -480,6 +513,8 @@ class SampleMethod(models.Model):
 
     class Meta:
         db_table = "SAMPLE_METHOD"
+        verbose_name = "Probe-Methode"
+        verbose_name_plural = "Probe-Methoden"
         constraints = [
             models.UniqueConstraint(fields=["sample", "method"], name="uq_sample_method"),
         ]
