@@ -1,0 +1,18 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="de" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Molekularpathologie LIMS{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'frontend/css/app.css' %}">
+</head>
+<body class="h-full bg-slate-50 text-slate-800 antialiased">
+    {# Schritt 0: nur Platzhalter. Sidebar/Topbar/Layout folgen in Schritt 1. #}
+    {% block body %}
+        <main class="min-h-full">
+            {% block content %}{% endblock %}
+        </main>
+    {% endblock %}
+</body>
+</html>

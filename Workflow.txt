@@ -1,0 +1,88 @@
+Workflow Beschreibung (fiktives Beispiel: Ablauf, Werte und Chargennummern sind erfunden):
+Ich beschreibe hier weiter unten den Workflow im Labor. Analysiere, welche Daten zu welchem Zeitpunkt im Ablauf erfasst werden, und gleiche dies mit dem relationalen Schema ab (SQL_2.txt und relational_schema.png).
+Prüfe insbesondere:
+•	Welche Stellen im Workflow funktionieren nicht reibungslos, weil ein benötigtes Feld im Schema als NOT NULL (nicht optional) definiert ist, zum Zeitpunkt der Erfassung aber noch nicht vorliegt.
+•	Welche konkreten Änderungen am relationalen Schema erforderlich sind, damit der Workflow wie geplant durchlaufen werden kann (z. B. Felder optional machen, Erfassungsreihenfolge anpassen oder Zwischenzustände erlauben, Felder in andere Tabellen überführen…).
+Folgende Felder sollen nicht optional sein:
+hist_sample_id
+internal_id
+entry_date
+tumor_content
+concentration
+negative_control
+diagnosis_name
+run_id
+panel_name
+Im Workflow werden noch weitere Angaben definiert die nicht optional sind und mit N0 gekennzeichnet werden.
+Achte auf den beschriebenen Worflow und was wann erfasst wird und prüfe was am relationalen Schema angepasst werden muss:
+1.	Anforderung und histologisches Schnittpräparat erhalten.
+Folgende Infos erhält man:
+•	hist_sample_name N0
+•	block (falls es bei einer Probe mehrere Blöcke gibt und es keine Liquid Biopsy ist)
+•	tumor_content in %. 
+•	Patientendaten (Name, Geburtsdatum) N0
+•	diagnosis_name (hier handelt es sich um die Krebsdiagnose, welche vom Pathologen bestimmt wurde, nicht um die molekularpathologische Diagnose) N0
+Folgende Infos werden generiert oder entschieden:
+•	panel_name N0
+•	internal_id N0
+•	es wird vermerkt ob es sich um einen Wiederholer (wdh) handelt. Das Feld fehlt hier wohl.
+•	Es werden eventuell noch zusätzliche Infos notiert.
+2.	Dann wird von einem Mitarbeiter der Molekularpathologie die Probe von der Histopathologie geholt und es werden Schnitte angelegt. Folgende Dokumentation erfolgt:
+•	Datum der Schnitte N0
+•	wie viele Schnitte erstellt N0
+•	EMPLOYEE initials (kann sich von den anderen Schritten unterscheiden) N0
+3.	Dann wird je nach Anforderung DNA oder RNA isoliert (hier werden Reagenzien verbraucht). Folgendes wird dokumentiert:
+•	Datum der Isolierung N0
+•	ob die negativ Kontrolle geklappt hat. Das wird mit einem LTB vermerkt (lower than blank) N0
+•	concentration (ng/µl) N0
+•	EMPLOYEE initials (kann sich von den anderen Schritten unterscheiden) N0
+4.	Es folgt die Library Preparation. Hier wird folgendes vermerkt:
+•	ob es NGS Multimodal (NGS MM), NGS targeted Tumor (NGS tDNA) oder NGS liquid Biopsy (NGS LB). Diese Werte werden aber schon beim Schritt 1 angelegt -> panel_name (aus panel_name leitet sich auch ab ob es NGS oder PCR ist) N0
+Folgende Infos werden aus vorigen Schritten übernommen: internal_id N0, hist_sample_id N0, concentration N0
+Fogende Werte werden während der Library Preperation ermittelt:
+•	2 Indizes:
+o	bei MM „BC N7“ und „BC S5“ N0
+o	Bei tDNA „BC N70#“ und „BC S502“ (Liquid Biopsy laufen immer bei tDNA mit. Ob es sich um Liquid Biopsy handelt kann aus der internal_id abgeleitet werden, welche dann mit LB anfängt). N0
+•	Final Library DNA oder RNA -> 3 Werte
+o	concentration Device: Quantus Fluorometer (Fa. Promega) N0
+o	concentration Device: TabeStation (Fa. Agilent) N0
+o	Länge der DNA bzw. RNA in bp N0
+•	Kommentarfeld
+•	Lauf Spezifikationen UPCR: Hier steht meistens ein Buchstabe und eine Zahl (das sind Infos zu Settings) oder es steht Block und eine Nummer
+•	Berechnung der für die Verdünnung mit folgenden Feldern:
+o	EMPLOYEE initials (kann sich von den anderen Schritten unterscheiden) N0
+o	Datum N0
+o	run_id N0
+o	concentration (aus der Isolierung) N0
+o	DNA (wieviel µl genommen wurde) N0
+o	H2O (wieviel µl für Verdünnung verwendet wurde) N0
+o	Input (wieviel ng DNA/RNA am Ende verwendet wurde) N0
+o	Kommentarfeld (evtl. welche Verdünnung „1:10“ oder so)
+o	Noch ein Kommentarfeld. Da kann folgendes stehen: Block 1: Frag, Lig, TE-S, UPCR-22, Block 2: TE-M, UPCR-25, Block 3: TE-L, Block 4: Frag, Poly-A, Lig, RT, TE-Lung, UPCR-22
+o	Ein Feld in dem angegeben wird ob eine Geschlschlechtsprüfung durchgeführt wurde. Feldname xy. Hier steht dann das Datum und EMPLOYEE initials, da EMPLOYEE initials abweichen kann. N0
+o	Weiteres Kommentarfeld zu genutzten Reagenzien. z.B.: Frag Buffer = BEISPIEL-CHARGE-001, Ligation Solution = BEISPIEL-CHARGE-002, HRR Panel = BEISPIEL-CHARGE-003 (Box: BEISPIEL-BOX-001 (Ablaufdatum TT.MM.JJJJ))
+
+5.	Dann folgt die Beladung des Sequenziergerätes. Folgende Werte werden aus vorigen Schritten übernommen:
+•	tumor_content (hier aber optional, LB hat keinen tumor_content)
+•	internal_id N0
+•	hist_sample_id N0
+•	measured conc. [ng/uL] : Qubit (Wert aus Library Prep) N0
+•	run_id
+•	Angabe MM oder tDNA (LB läuft unter tDNA)
+Folgende Werte werden bei diesem Workflowschritt erzeugt:
+•	Dilution factor (eine Zahl) N0
+•	„sample conc. [ng/uL] = measured * dilution factor“ (float Zahl) N0
+•	„estimated library size (bp) from Bioanalyzer / QIAxcel“ (Zahl) N0
+•	„molarity [nM]“ (float Zahl) N0
+•	„4 nM final  (I uL library + H H2O)“ (float Zahl) N0
+•	„Library [uL]“ (Zahl) N0
+•	„Reads“ (Zahl) N0
+•	„Summe Reads“ abgeleitet aus den „Reads“ N0
+•	Datum N0
+•	EMPLOYEE initials (kann sich von den anderen Schritten unterscheiden) N0
+Folgende Angaben stehen noch drin:
+•	„Pool equal volumes of the XnM samples into a new tube and proceed with the sequencing setup (The molarity can be changed in the calculations above)“
+•	„For loading on MiSeq / Nextseq use Protocol A: Standard Normalization Method in the Illumina "Denature and Dilute Libraries Guide"“
+Noch optionale Felder:
+•	FFPE  Angabe in bp
+•	ccfNA  Angabe in bp
