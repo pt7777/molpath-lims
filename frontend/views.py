@@ -22,6 +22,20 @@ def home(request):
     return render(request, "frontend/home.html", context)
 
 
+def components(request):
+    """Demo-/Galerieseite für die wiederverwendbaren UI-Komponenten."""
+    context = {
+        "page_title": _("UI-Komponenten"),
+        "active_section": "components",
+        "material_options": [
+            {"value": "FFPE", "label": "FFPE-Gewebe"},
+            {"value": "LB", "label": "Flüssigbiopsie"},
+            {"value": "FRESH", "label": "Frischgewebe"},
+        ],
+    }
+    return render(request, "frontend/components.html", context)
+
+
 @require_POST
 def set_theme(request):
     """Schaltet ohne JavaScript serverseitig zwischen Hell- und Dark-Mode um.
