@@ -360,3 +360,171 @@ msgstr "Qubit conc. (ng/µl)"
 
 msgid "Probe %(id)s wurde erfasst."
 msgstr "Sample %(id)s has been recorded."
+
+msgid "Wählen Sie eine Station, um fällige Proben zu bearbeiten."
+msgstr "Select a station to process due samples."
+
+msgid "fällige Proben"
+msgstr "due samples"
+
+msgid "Station Schnitte"
+msgstr "Sectioning station"
+
+msgid "Proben, die noch geschnitten werden müssen."
+msgstr "Samples still awaiting sectioning."
+
+msgid "Aktion"
+msgstr "Action"
+
+msgid "Erfassen"
+msgstr "Record"
+
+msgid "Keine fälligen Proben."
+msgstr "No due samples."
+
+msgid "Schnitte erfassen"
+msgstr "Record sectioning"
+
+msgid "Schnitt-Schritt dokumentieren."
+msgstr "Document the sectioning step."
+
+msgid "Datum"
+msgstr "Date"
+
+msgid "Bearbeiter"
+msgstr "Processed by"
+
+msgid "Speichern"
+msgstr "Save"
+
+msgid "Die Schnittanzahl muss mindestens 1 betragen."
+msgstr "The number of sections must be at least 1."
+
+msgid "Schnitte für %(id)s wurden erfasst."
+msgstr "Sectioning for %(id)s has been recorded."
+
+msgid "Für %(id)s wurden bereits Schnitte erfasst."
+msgstr "Sectioning has already been recorded for %(id)s."
+
+msgid "Station Isolierung"
+msgstr "Isolation station"
+
+msgid "Proben, die zur Isolierung anstehen."
+msgstr "Samples awaiting isolation."
+
+msgid "Isolierung erfassen"
+msgstr "Record isolation"
+
+msgid "Isolierungs-Schritt dokumentieren."
+msgstr "Document the isolation step."
+
+msgid "Nukleinsäure"
+msgstr "Nucleic acid"
+
+msgid "Negativkontrolle (LTB) in Ordnung"
+msgstr "Negative control (LTB) OK"
+
+msgid "Die Konzentration darf nicht negativ sein."
+msgstr "The concentration must not be negative."
+
+msgid "Isolierung für %(id)s wurde erfasst."
+msgstr "Isolation for %(id)s has been recorded."
+
+msgid "Für %(id)s wurde bereits eine Isolierung erfasst."
+msgstr "Isolation has already been recorded for %(id)s."
+
+msgid "Für %(id)s müssen zuerst Schnitte erfasst werden."
+msgstr "Sectioning must be recorded for %(id)s first."
+
+msgid "Station Bibliotheksvorbereitung"
+msgstr "Library prep station"
+
+msgid "Proben, die zur Bibliotheksvorbereitung anstehen."
+msgstr "Samples awaiting library prep."
+
+msgid "Bibliotheksvorbereitung erfassen"
+msgstr "Record library prep"
+
+msgid "Bibliotheksvorbereitung dokumentieren."
+msgstr "Document the library prep step."
+
+msgid "Konzentration Quantus (ng/µl)"
+msgstr "Concentration Quantus (ng/µl)"
+
+msgid "Konzentration TapeStation (ng/µl)"
+msgstr "Concentration TapeStation (ng/µl)"
+
+msgid "Fragmentlänge (bp)"
+msgstr "Fragment length (bp)"
+
+msgid "DNA-Volumen (µl)"
+msgstr "DNA volume (µl)"
+
+msgid "H2O-Volumen (µl)"
+msgstr "H2O volume (µl)"
+
+msgid "UPCR-Spezifikation"
+msgstr "UPCR specification"
+
+msgid "Blockvermerk"
+msgstr "Block note"
+
+msgid "Verdünnungsvermerk"
+msgstr "Dilution note"
+
+msgid "Kommentar"
+msgstr "Comment"
+
+msgid "Wert darf nicht negativ sein."
+msgstr "Value must not be negative."
+
+msgid "Bibliotheksvorbereitung für %(id)s wurde erfasst."
+msgstr "Library prep for %(id)s has been recorded."
+
+msgid "Für %(id)s wurde bereits eine Bibliotheksvorbereitung erfasst."
+msgstr "Library prep has already been recorded for %(id)s."
+
+msgid "Für %(id)s muss zuerst eine Isolierung erfasst werden."
+msgstr "Isolation must be recorded for %(id)s first."
+
+msgid "Station Sequenzierbeladung"
+msgstr "Sequencing loading station"
+
+msgid "Proben, die zur Sequenzierbeladung anstehen."
+msgstr "Samples awaiting sequencing loading."
+
+msgid "Sequenzierbeladung erfassen"
+msgstr "Record sequencing loading"
+
+msgid "Sequenzierbeladung dokumentieren."
+msgstr "Document the sequencing loading step."
+
+msgid "Verdünnungsfaktor"
+msgstr "Dilution factor"
+
+msgid "Probenkonzentration"
+msgstr "Sample concentration"
+
+msgid "Geschätzte Bibliotheksgröße (bp)"
+msgstr "Estimated library size (bp)"
+
+msgid "Finale 4 nM"
+msgstr "Final 4 nM"
+
+msgid "Library-Volumen (µl)"
+msgstr "Library volume (µl)"
+
+msgid "FFPE (bp)"
+msgstr "FFPE (bp)"
+
+msgid "ccfNA (bp)"
+msgstr "ccfNA (bp)"
+
+msgid "Sequenzierbeladung für %(id)s wurde erfasst."
+msgstr "Sequencing loading for %(id)s has been recorded."
+
+msgid "Für %(id)s wurde bereits eine Sequenzierbeladung erfasst."
+msgstr "Sequencing loading has already been recorded for %(id)s."
+
+msgid "Für %(id)s muss zuerst eine Bibliotheksvorbereitung erfasst werden."
+msgstr "Library prep must be recorded for %(id)s first."

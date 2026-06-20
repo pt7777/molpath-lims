@@ -5,7 +5,8 @@ from django.test import TestCase
 from django.urls import reverse
 
 from labor.models import (
-    Diagnosis, Employee, Patient, ProcessStep, Reagent, Sample, Sectioning,
+    Device, Diagnosis, Employee, Isolation, LibraryPrep, Patient, ProcessStep,
+    Reagent, Sample, Sectioning, SequencingLoading, SequencingRun,
 )
 
 
@@ -259,3 +260,347 @@ class SampleDetailTests(TestCase):
     def test_detail_404_for_unknown_sample(self):
         response = self.client.get(reverse("frontend:sample_detail", args=[999999]))
         self.assertEqual(response.status_code, 404)
+
+
+class WorkflowSectioningTests(TestCase):
+    def setUp(self):
+        self.emp = Employee.objects.create(initials="AB", last_name="Beispiel", first_name="Anna")
+        self.diag = Diagnosis.objects.get(diagnosis_name="NSCLC")
+        self.pat = Patient.objects.create(
+            patient_id="P1", last_name="Mustermann", first_name="Erika", birth_date=date(1980, 1, 1))
+        # Fällige Probe (ohne Schritte) ...
+        self.due = Sample.objects.create(
+            hist_sample_id="H-1", internal_id="NGS-DUE", entry_date=date(2026, 6, 1),
+            material_type="FFPE", tumor_content=Decimal("30"), patient=self.pat, diagnosis=self.diag)
+        # ... und eine bereits geschnittene Probe (nicht mehr fällig).
+        self.done = Sample.objects.create(
+            hist_sample_id="H-2", internal_id="NGS-DONE", entry_date=date(2026, 6, 1),
+            material_type="FFPE", tumor_content=Decimal("30"), patient=self.pat, diagnosis=self.diag)
+        Sectioning.objects.create(
+            sample=self.done, step_date=date(2026, 6, 2), initials=self.emp, section_count=4)
+
+    def test_hub_lists_sectioning_station_with_due_count(self):
+        response = self.client.get(reverse("frontend:workflow"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Schnitte")
+        self.assertContains(response, reverse("frontend:station_sectioning"))
+
+    def test_station_lists_only_due_samples(self):
+        response = self.client.get(reverse("frontend:station_sectioning"))
+        self.assertContains(response, "NGS-DUE")
+        self.assertNotContains(response, "NGS-DONE")   # bereits geschnitten
+
+    def test_form_renders_for_due_sample(self):
+        response = self.client.get(reverse("frontend:sectioning_create", args=[self.due.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Schnittanzahl")
+        self.assertContains(response, "AB")            # Bearbeiter-Option
+
+    def test_post_creates_sectioning_and_removes_from_list(self):
+        response = self.client.post(
+            reverse("frontend:sectioning_create", args=[self.due.pk]),
+            {"step_date": "2026-06-03", "initials": self.emp.pk, "section_count": 5},
+        )
+        self.assertRedirects(response, reverse("frontend:station_sectioning"))
+        step = self.due.process_steps.get()
+        self.assertEqual(step.step_type, ProcessStep.StepType.SECTIONING)
+        self.assertEqual(step.sectioning.section_count, 5)
+        # Auto-gesetzte Felder des Subtyps.
+        self.assertEqual(step.nucleic_acid_type, ProcessStep.NucleicAcid.NONE)
+
+    def test_post_rejects_zero_section_count(self):
+        response = self.client.post(
+            reverse("frontend:sectioning_create", args=[self.due.pk]),
+            {"step_date": "2026-06-03", "initials": self.emp.pk, "section_count": 0},
+        )
+        self.assertEqual(response.status_code, 200)          # Formular erneut angezeigt
+        self.assertFalse(self.due.process_steps.exists())
+
+    def test_already_sectioned_sample_redirects_without_duplicate(self):
+        response = self.client.get(reverse("frontend:sectioning_create", args=[self.done.pk]))
+        self.assertRedirects(response, reverse("frontend:station_sectioning"))
+        self.assertEqual(self.done.process_steps.count(), 1)
+
+
+class WorkflowIsolationTests(TestCase):
+    def setUp(self):
+        self.emp = Employee.objects.create(initials="AB", last_name="Beispiel", first_name="Anna")
+        self.diag = Diagnosis.objects.get(diagnosis_name="NSCLC")
+        self.pat = Patient.objects.create(
+            patient_id="P1", last_name="Mustermann", first_name="Erika", birth_date=date(1980, 1, 1))
+
+        def _sample(internal_id):
+            return Sample.objects.create(
+                hist_sample_id="H-" + internal_id, internal_id=internal_id,
+                entry_date=date(2026, 6, 1), material_type="FFPE",
+                tumor_content=Decimal("30"), patient=self.pat, diagnosis=self.diag)
+
+        # Geschnitten, aber noch nicht isoliert -> fällig für Isolierung.
+        self.due = _sample("NGS-ISO-DUE")
+        Sectioning.objects.create(
+            sample=self.due, step_date=date(2026, 6, 2), initials=self.emp, section_count=4)
+        # Noch ohne Schnitte -> nicht fällig (Reihenfolge).
+        self.fresh = _sample("NGS-FRESH")
+        # Bereits isoliert -> nicht mehr fällig.
+        self.done = _sample("NGS-ISO-DONE")
+        Sectioning.objects.create(
+            sample=self.done, step_date=date(2026, 6, 2), initials=self.emp, section_count=4)
+        Isolation.objects.create(
+            sample=self.done, step_date=date(2026, 6, 3), initials=self.emp,
+            nucleic_acid_type=ProcessStep.NucleicAcid.DNA,
+            concentration=Decimal("12.00"), negative_control_ltb=True)
+
+    def test_hub_marks_isolation_station_ready(self):
+        response = self.client.get(reverse("frontend:workflow"))
+        self.assertContains(response, reverse("frontend:station_isolation"))
+
+    def test_station_lists_only_due_samples(self):
+        response = self.client.get(reverse("frontend:station_isolation"))
+        self.assertContains(response, "NGS-ISO-DUE")
+        self.assertNotContains(response, "NGS-FRESH")    # erst Schnitte nötig
+        self.assertNotContains(response, "NGS-ISO-DONE")  # bereits isoliert
+
+    def test_form_renders_isolation_specific_fields(self):
+        response = self.client.get(reverse("frontend:isolation_create", args=[self.due.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Nukleinsäure")
+        self.assertContains(response, "Konzentration")
+
+    def test_post_creates_isolation_with_nucleic_acid(self):
+        response = self.client.post(
+            reverse("frontend:isolation_create", args=[self.due.pk]),
+            {"step_date": "2026-06-04", "initials": self.emp.pk,
+             "nucleic_acid_type": "RNA", "concentration": "9.40"},
+        )
+        self.assertRedirects(response, reverse("frontend:station_isolation"))
+        iso = self.due.process_steps.get(step_type=ProcessStep.StepType.ISOLATION)
+        self.assertEqual(iso.nucleic_acid_type, "RNA")
+        self.assertEqual(iso.isolation.concentration, Decimal("9.40"))
+        self.assertFalse(iso.isolation.negative_control_ltb)   # unchecked = False
+
+    def test_post_rejects_negative_concentration(self):
+        response = self.client.post(
+            reverse("frontend:isolation_create", args=[self.due.pk]),
+            {"step_date": "2026-06-04", "initials": self.emp.pk,
+             "nucleic_acid_type": "DNA", "concentration": "-1"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            self.due.process_steps.filter(step_type=ProcessStep.StepType.ISOLATION).exists())
+
+    def test_requires_sectioning_first(self):
+        response = self.client.get(reverse("frontend:isolation_create", args=[self.fresh.pk]))
+        self.assertRedirects(response, reverse("frontend:station_isolation"))
+        self.assertFalse(self.fresh.process_steps.exists())
+
+    def test_already_isolated_redirects_without_duplicate(self):
+        response = self.client.get(reverse("frontend:isolation_create", args=[self.done.pk]))
+        self.assertRedirects(response, reverse("frontend:station_isolation"))
+        self.assertEqual(
+            self.done.process_steps.filter(step_type=ProcessStep.StepType.ISOLATION).count(), 1)
+
+
+class WorkflowLibraryPrepTests(TestCase):
+    def setUp(self):
+        self.emp = Employee.objects.create(initials="AB", last_name="Beispiel", first_name="Anna")
+        self.diag = Diagnosis.objects.get(diagnosis_name="NSCLC")
+        self.pat = Patient.objects.create(
+            patient_id="P1", last_name="Mustermann", first_name="Erika", birth_date=date(1980, 1, 1))
+        device = Device.objects.create(inventory_number="DEV1", device_name="NextSeq 550")
+        self.run = SequencingRun.objects.create(
+            run_id="RUN1", run_date=date(2026, 6, 1), device=device)
+
+        def _sample(internal_id, with_isolation):
+            s = Sample.objects.create(
+                hist_sample_id="H-" + internal_id, internal_id=internal_id,
+                entry_date=date(2026, 6, 1), material_type="FFPE",
+                tumor_content=Decimal("30"), patient=self.pat, diagnosis=self.diag)
+            Sectioning.objects.create(
+                sample=s, step_date=date(2026, 6, 2), initials=self.emp, section_count=4)
+            if with_isolation:
+                Isolation.objects.create(
+                    sample=s, step_date=date(2026, 6, 3), initials=self.emp,
+                    nucleic_acid_type=ProcessStep.NucleicAcid.DNA,
+                    concentration=Decimal("12.00"), negative_control_ltb=True)
+            return s
+
+        # Isoliert, aber noch keine Bibliik -> fällig.
+        self.due = _sample("NGS-LP-DUE", with_isolation=True)
+        # Nur geschnitten -> nicht fällig (Isolierung fehlt).
+        self.needs_iso = _sample("NGS-LP-NOISO", with_isolation=False)
+        # Bereits Bibliik -> nicht mehr fällig.
+        self.done = _sample("NGS-LP-DONE", with_isolation=True)
+        LibraryPrep.objects.create(
+            sample=self.done, step_date=date(2026, 6, 4), initials=self.emp,
+            nucleic_acid_type=ProcessStep.NucleicAcid.DNA, run=self.run,
+            index_i7="BC N701", index_i5="BC S502",
+            conc_quantus=Decimal("12.30"), conc_tapestation=Decimal("11.80"),
+            fragment_length_bp=320, dna_volume_ul=Decimal("8.00"),
+            h2o_volume_ul=Decimal("12.00"), input_ng=Decimal("100.00"))
+
+    def _valid_post(self, **overrides):
+        data = {
+            "step_date": "2026-06-10", "initials": self.emp.pk,
+            "nucleic_acid_type": "DNA", "run": self.run.pk,
+            "index_i7": "BC N702", "index_i5": "BC S503",
+            "conc_quantus": "10.50", "conc_tapestation": "9.80",
+            "fragment_length_bp": "300", "input_ng": "90.00",
+            "dna_volume_ul": "7.00", "h2o_volume_ul": "13.00",
+        }
+        data.update(overrides)
+        return data
+
+    def test_hub_marks_library_prep_station_ready(self):
+        response = self.client.get(reverse("frontend:workflow"))
+        self.assertContains(response, reverse("frontend:station_library_prep"))
+
+    def test_station_lists_only_due_samples(self):
+        response = self.client.get(reverse("frontend:station_library_prep"))
+        self.assertContains(response, "NGS-LP-DUE")
+        self.assertNotContains(response, "NGS-LP-NOISO")   # Isolierung fehlt
+        self.assertNotContains(response, "NGS-LP-DONE")    # bereits erfasst
+
+    def test_form_renders_library_prep_fields(self):
+        response = self.client.get(reverse("frontend:library_prep_create", args=[self.due.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Index i7")
+        self.assertContains(response, "Fragmentlänge")
+        self.assertContains(response, "RUN1")             # Lauf-Option
+
+    def test_post_creates_library_prep(self):
+        response = self.client.post(
+            reverse("frontend:library_prep_create", args=[self.due.pk]), self._valid_post())
+        self.assertRedirects(response, reverse("frontend:station_library_prep"))
+        lp = self.due.process_steps.get(step_type=ProcessStep.StepType.LIBRARY_PREP)
+        self.assertEqual(lp.libraryprep.run_id, "RUN1")
+        self.assertEqual(lp.libraryprep.index_i7, "BC N702")
+        self.assertEqual(lp.nucleic_acid_type, "DNA")
+
+    def test_post_rejects_negative_concentration(self):
+        response = self.client.post(
+            reverse("frontend:library_prep_create", args=[self.due.pk]),
+            self._valid_post(conc_quantus="-1"))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            self.due.process_steps.filter(step_type=ProcessStep.StepType.LIBRARY_PREP).exists())
+
+    def test_requires_isolation_first(self):
+        response = self.client.get(
+            reverse("frontend:library_prep_create", args=[self.needs_iso.pk]))
+        self.assertRedirects(response, reverse("frontend:station_library_prep"))
+        self.assertFalse(
+            self.needs_iso.process_steps.filter(
+                step_type=ProcessStep.StepType.LIBRARY_PREP).exists())
+
+    def test_already_prepped_redirects_without_duplicate(self):
+        response = self.client.get(reverse("frontend:library_prep_create", args=[self.done.pk]))
+        self.assertRedirects(response, reverse("frontend:station_library_prep"))
+        self.assertEqual(
+            self.done.process_steps.filter(
+                step_type=ProcessStep.StepType.LIBRARY_PREP).count(), 1)
+
+
+class WorkflowSequencingTests(TestCase):
+    def setUp(self):
+        self.emp = Employee.objects.create(initials="AB", last_name="Beispiel", first_name="Anna")
+        self.diag = Diagnosis.objects.get(diagnosis_name="NSCLC")
+        self.pat = Patient.objects.create(
+            patient_id="P1", last_name="Mustermann", first_name="Erika", birth_date=date(1980, 1, 1))
+        device = Device.objects.create(inventory_number="DEV1", device_name="NextSeq 550")
+        self.run = SequencingRun.objects.create(
+            run_id="RUN1", run_date=date(2026, 6, 1), device=device)
+
+        def _sample(internal_id, with_library_prep):
+            s = Sample.objects.create(
+                hist_sample_id="H-" + internal_id, internal_id=internal_id,
+                entry_date=date(2026, 6, 1), material_type="FFPE",
+                tumor_content=Decimal("30"), patient=self.pat, diagnosis=self.diag)
+            Sectioning.objects.create(
+                sample=s, step_date=date(2026, 6, 2), initials=self.emp, section_count=4)
+            Isolation.objects.create(
+                sample=s, step_date=date(2026, 6, 3), initials=self.emp,
+                nucleic_acid_type=ProcessStep.NucleicAcid.DNA,
+                concentration=Decimal("12.00"), negative_control_ltb=True)
+            if with_library_prep:
+                LibraryPrep.objects.create(
+                    sample=s, step_date=date(2026, 6, 4), initials=self.emp,
+                    nucleic_acid_type=ProcessStep.NucleicAcid.DNA, run=self.run,
+                    index_i7="BC N701", index_i5="BC S502",
+                    conc_quantus=Decimal("12.30"), conc_tapestation=Decimal("11.80"),
+                    fragment_length_bp=320, dna_volume_ul=Decimal("8.00"),
+                    h2o_volume_ul=Decimal("12.00"), input_ng=Decimal("100.00"))
+            return s
+
+        # Bibliik erfasst, aber noch keine Beladung -> fällig.
+        self.due = _sample("NGS-SQ-DUE", with_library_prep=True)
+        # Nur bis Isolierung -> nicht fällig (Bibliik fehlt).
+        self.needs_lp = _sample("NGS-SQ-NOLP", with_library_prep=False)
+        # Bereits beladen -> nicht mehr fällig (= abgeschlossen).
+        self.done = _sample("NGS-SQ-DONE", with_library_prep=True)
+        SequencingLoading.objects.create(
+            sample=self.done, step_date=date(2026, 6, 5), initials=self.emp,
+            nucleic_acid_type=ProcessStep.NucleicAcid.DNA,
+            measured_conc_qubit=Decimal("10.50"), dilution_factor=Decimal("2.00"),
+            sample_conc=Decimal("5.25"), estimated_library_size_bp=350,
+            molarity_nm=Decimal("4.00"), final_4nm=Decimal("4.00"),
+            library_ul=Decimal("10.00"), reads=5000000)
+
+    def _valid_post(self, **overrides):
+        data = {
+            "step_date": "2026-06-12", "initials": self.emp.pk, "nucleic_acid_type": "DNA",
+            "measured_conc_qubit": "9.80", "dilution_factor": "2.00", "sample_conc": "4.90",
+            "estimated_library_size_bp": "340", "molarity_nm": "4.00", "final_4nm": "4.00",
+            "library_ul": "10.00", "reads": "4500000",
+        }
+        data.update(overrides)
+        return data
+
+    def test_hub_marks_sequencing_station_ready(self):
+        response = self.client.get(reverse("frontend:workflow"))
+        self.assertContains(response, reverse("frontend:station_sequencing"))
+
+    def test_station_lists_only_due_samples(self):
+        response = self.client.get(reverse("frontend:station_sequencing"))
+        self.assertContains(response, "NGS-SQ-DUE")
+        self.assertNotContains(response, "NGS-SQ-NOLP")   # Bibliik fehlt
+        self.assertNotContains(response, "NGS-SQ-DONE")   # bereits beladen
+
+    def test_form_renders_sequencing_fields(self):
+        response = self.client.get(reverse("frontend:sequencing_create", args=[self.due.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Reads")
+        self.assertContains(response, "Molarität")
+
+    def test_post_creates_sequencing_and_completes_sample(self):
+        response = self.client.post(
+            reverse("frontend:sequencing_create", args=[self.due.pk]), self._valid_post())
+        self.assertRedirects(response, reverse("frontend:station_sequencing"))
+        sl = self.due.process_steps.get(step_type=ProcessStep.StepType.SEQUENCING_LOADING)
+        self.assertEqual(sl.sequencingloading.reads, 4500000)
+        # Mit erfasster Beladung gilt die Probe als abgeschlossen.
+        detail = self.client.get(reverse("frontend:sample_detail", args=[self.due.pk]))
+        self.assertContains(detail, "Abgeschlossen")
+
+    def test_post_rejects_negative_value(self):
+        response = self.client.post(
+            reverse("frontend:sequencing_create", args=[self.due.pk]),
+            self._valid_post(molarity_nm="-1"))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            self.due.process_steps.filter(
+                step_type=ProcessStep.StepType.SEQUENCING_LOADING).exists())
+
+    def test_requires_library_prep_first(self):
+        response = self.client.get(
+            reverse("frontend:sequencing_create", args=[self.needs_lp.pk]))
+        self.assertRedirects(response, reverse("frontend:station_sequencing"))
+        self.assertFalse(
+            self.needs_lp.process_steps.filter(
+                step_type=ProcessStep.StepType.SEQUENCING_LOADING).exists())
+
+    def test_already_loaded_redirects_without_duplicate(self):
+        response = self.client.get(reverse("frontend:sequencing_create", args=[self.done.pk]))
+        self.assertRedirects(response, reverse("frontend:station_sequencing"))
+        self.assertEqual(
+            self.done.process_steps.filter(
+                step_type=ProcessStep.StepType.SEQUENCING_LOADING).count(), 1)

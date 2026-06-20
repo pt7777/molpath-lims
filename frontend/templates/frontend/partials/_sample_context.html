@@ -1,0 +1,23 @@
+{% load i18n ui %}
+{# Kompakter, schreibgeschützter Probenkontext über den Erfassungsformularen.
+   Erwartet: sample. #}
+{% card %}
+    <dl class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+        <div>
+            <dt class="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{% translate "Interne ID" %}</dt>
+            <dd class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ sample.internal_id }}</dd>
+        </div>
+        <div>
+            <dt class="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{% translate "Patient" %}</dt>
+            <dd class="text-sm text-slate-800 dark:text-slate-100">{{ sample.patient }}</dd>
+        </div>
+        <div>
+            <dt class="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{% translate "Material" %}</dt>
+            <dd class="text-sm text-slate-800 dark:text-slate-100">{{ sample.get_material_type_display }}</dd>
+        </div>
+        <div>
+            <dt class="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{% translate "Eingang" %}</dt>
+            <dd class="text-sm text-slate-800 dark:text-slate-100">{{ sample.entry_date|date:"d.m.Y" }}</dd>
+        </div>
+    </dl>
+{% endcard %}

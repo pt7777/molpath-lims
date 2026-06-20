@@ -8,9 +8,14 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from labor.models import Diagnosis, ProcessStep, Reagent, Sample, SequencingRun
+from labor.models import (
+    Diagnosis, Employee, ProcessStep, Reagent, Sample, Sectioning, SequencingRun,
+)
 
-from .forms import SampleForm
+from .forms import (
+    IsolationForm, LibraryPrepForm, SampleForm, SectioningForm,
+    SequencingLoadingForm,
+)
 
 # Reihenfolge der Workflow-Stufen (für die Bestimmung der weitesten erreichten Stufe).
 _STAGE_ORDER = [
@@ -213,6 +218,306 @@ def sample_detail(request, pk):
         "steps": steps_data,
     }
     return render(request, "frontend/sample_detail.html", context)
+
+
+def _employee_options():
+    """Auswahloptionen aktiver Mitarbeiter für die Bearbeiter-Felder der Stationen."""
+    employees = Employee.objects.filter(active=True).order_by("initials")
+    return [{"value": "", "label": _("— bitte wählen —")}] + [
+        {"value": e.pk, "label": f"{e.initials} — {e.last_name}, {e.first_name}"}
+        for e in employees
+    ]
+
+
+def _nat_options():
+    """Auswahloptionen Nukleinsäure (DNA/RNA) für die per-NAT-Stationen."""
+    return [
+        {"value": "", "label": _("— bitte wählen —")},
+        {"value": ProcessStep.NucleicAcid.DNA, "label": "DNA"},
+        {"value": ProcessStep.NucleicAcid.RNA, "label": "RNA"},
+    ]
+
+
+def workflow_overview(request):
+    """Stationsübersicht des Laborworkflows (Pipeline-Stufen als Stationen).
+
+    Nur die Station „Schnitte" ist umgesetzt; die übrigen drei sind als „bald"
+    markiert und wachsen in späteren Schritten nach.
+    """
+    labels = dict(ProcessStep.StepType.choices)
+    St = ProcessStep.StepType
+    due_sectioning = Sample.objects.filter(process_steps__isnull=True).count()
+    due_isolation = _samples_due_for_isolation().count()
+    due_library_prep = _samples_due_for_library_prep().count()
+    due_sequencing = _samples_due_for_sequencing().count()
+    stations = [
+        {"label": _(labels[St.SECTIONING]), "due": due_sectioning,
+         "url": reverse("frontend:station_sectioning"), "ready": True},
+        {"label": _(labels[St.ISOLATION]), "due": due_isolation,
+         "url": reverse("frontend:station_isolation"), "ready": True},
+        {"label": _(labels[St.LIBRARY_PREP]), "due": due_library_prep,
+         "url": reverse("frontend:station_library_prep"), "ready": True},
+        {"label": _(labels[St.SEQUENCING_LOADING]), "due": due_sequencing,
+         "url": reverse("frontend:station_sequencing"), "ready": True},
+    ]
+    context = {
+        "page_title": _("Laborworkflow"),
+        "active_section": "workflow",
+        "stations": stations,
+    }
+    return render(request, "frontend/workflow.html", context)
+
+
+def station_sectioning(request):
+    """Arbeitsliste der Station Schnitte: Proben, die noch geschnitten werden müssen.
+
+    „Fällig" ist eine Probe ohne jeden Prozessschritt (Schnitte ist die erste
+    Stufe der Kette). Älteste zuerst (FIFO-Arbeitsschlange).
+    """
+    samples = (
+        Sample.objects
+        .filter(process_steps__isnull=True)
+        .select_related("patient", "diagnosis")
+        .order_by("entry_date", "internal_id")
+    )
+    context = {
+        "page_title": _("Station Schnitte"),
+        "active_section": "workflow",
+        "samples": samples,
+    }
+    return render(request, "frontend/station_sectioning.html", context)
+
+
+def sectioning_create(request, pk):
+    """Dokumentiert einen Schnitt-Schritt für eine Probe (Station Schnitte)."""
+    sample = get_object_or_404(
+        Sample.objects.select_related("patient", "diagnosis"), pk=pk)
+
+    # Schnitte ist die erste Stufe; bereits geschnittene Proben nicht erneut erfassen
+    # (schützt zugleich vor dem Verletzen des Geschäftsschlüssels).
+    if sample.process_steps.filter(step_type=ProcessStep.StepType.SECTIONING).exists():
+        messages.info(
+            request, _("Für %(id)s wurden bereits Schnitte erfasst.") % {"id": sample.internal_id})
+        return redirect("frontend:station_sectioning")
+
+    if request.method == "POST":
+        form = SectioningForm(request.POST)
+        if form.is_valid():
+            step = form.save(commit=False)
+            step.sample = sample
+            step.save()
+            messages.success(
+                request, _("Schnitte für %(id)s wurden erfasst.") % {"id": sample.internal_id})
+            return redirect("frontend:station_sectioning")
+    else:
+        form = SectioningForm(initial={"step_date": timezone.localdate()})
+
+    context = {
+        "page_title": _("Schnitte erfassen"),
+        "active_section": "workflow",
+        "sample": sample,
+        "form": form,
+        "employee_options": _employee_options(),
+    }
+    return render(request, "frontend/sectioning_form.html", context)
+
+
+def _samples_due_for_isolation():
+    """Proben, die zur Isolierung anstehen: Schnitte erfasst, Isolierung noch nicht."""
+    St = ProcessStep.StepType
+    return (
+        Sample.objects
+        .filter(process_steps__step_type=St.SECTIONING)
+        .exclude(process_steps__step_type=St.ISOLATION)
+        .distinct()
+    )
+
+
+def station_isolation(request):
+    """Arbeitsliste der Station Isolierung (älteste zuerst)."""
+    samples = (
+        _samples_due_for_isolation()
+        .select_related("patient", "diagnosis")
+        .order_by("entry_date", "internal_id")
+    )
+    context = {
+        "page_title": _("Station Isolierung"),
+        "active_section": "workflow",
+        "samples": samples,
+    }
+    return render(request, "frontend/station_isolation.html", context)
+
+
+def isolation_create(request, pk):
+    """Dokumentiert einen Isolierungs-Schritt für eine Probe (Station Isolierung)."""
+    sample = get_object_or_404(
+        Sample.objects.select_related("patient", "diagnosis"), pk=pk)
+    St = ProcessStep.StepType
+
+    # Reihenfolge der Kette absichern: Schnitte zuerst, Isolierung nicht doppelt.
+    if not sample.process_steps.filter(step_type=St.SECTIONING).exists():
+        messages.info(
+            request, _("Für %(id)s müssen zuerst Schnitte erfasst werden.") % {"id": sample.internal_id})
+        return redirect("frontend:station_isolation")
+    if sample.process_steps.filter(step_type=St.ISOLATION).exists():
+        messages.info(
+            request, _("Für %(id)s wurde bereits eine Isolierung erfasst.") % {"id": sample.internal_id})
+        return redirect("frontend:station_isolation")
+
+    if request.method == "POST":
+        form = IsolationForm(request.POST)
+        if form.is_valid():
+            step = form.save(commit=False)
+            step.sample = sample
+            step.save()
+            messages.success(
+                request, _("Isolierung für %(id)s wurde erfasst.") % {"id": sample.internal_id})
+            return redirect("frontend:station_isolation")
+    else:
+        form = IsolationForm(initial={"step_date": timezone.localdate()})
+
+    context = {
+        "page_title": _("Isolierung erfassen"),
+        "active_section": "workflow",
+        "sample": sample,
+        "form": form,
+        "employee_options": _employee_options(),
+        "nat_options": _nat_options(),
+    }
+    return render(request, "frontend/isolation_form.html", context)
+
+
+def _samples_due_for_library_prep():
+    """Proben für die Bibliotheksvorbereitung: Isolierung erfasst, Bibliik noch nicht."""
+    St = ProcessStep.StepType
+    return (
+        Sample.objects
+        .filter(process_steps__step_type=St.ISOLATION)
+        .exclude(process_steps__step_type=St.LIBRARY_PREP)
+        .distinct()
+    )
+
+
+def station_library_prep(request):
+    """Arbeitsliste der Station Bibliotheksvorbereitung (älteste zuerst)."""
+    samples = (
+        _samples_due_for_library_prep()
+        .select_related("patient", "diagnosis")
+        .order_by("entry_date", "internal_id")
+    )
+    context = {
+        "page_title": _("Station Bibliotheksvorbereitung"),
+        "active_section": "workflow",
+        "samples": samples,
+    }
+    return render(request, "frontend/station_library_prep.html", context)
+
+
+def library_prep_create(request, pk):
+    """Dokumentiert eine Bibliotheksvorbereitung für eine Probe."""
+    sample = get_object_or_404(
+        Sample.objects.select_related("patient", "diagnosis"), pk=pk)
+    St = ProcessStep.StepType
+
+    # Reihenfolge der Kette absichern: Isolierung zuerst, Bibliik nicht doppelt.
+    if not sample.process_steps.filter(step_type=St.ISOLATION).exists():
+        messages.info(
+            request, _("Für %(id)s muss zuerst eine Isolierung erfasst werden.") % {"id": sample.internal_id})
+        return redirect("frontend:station_library_prep")
+    if sample.process_steps.filter(step_type=St.LIBRARY_PREP).exists():
+        messages.info(
+            request, _("Für %(id)s wurde bereits eine Bibliotheksvorbereitung erfasst.") % {"id": sample.internal_id})
+        return redirect("frontend:station_library_prep")
+
+    if request.method == "POST":
+        form = LibraryPrepForm(request.POST)
+        if form.is_valid():
+            step = form.save(commit=False)
+            step.sample = sample
+            step.save()
+            messages.success(
+                request, _("Bibliotheksvorbereitung für %(id)s wurde erfasst.") % {"id": sample.internal_id})
+            return redirect("frontend:station_library_prep")
+    else:
+        form = LibraryPrepForm(initial={"step_date": timezone.localdate()})
+
+    runs = SequencingRun.objects.order_by("-run_date", "run_id")
+    context = {
+        "page_title": _("Bibliotheksvorbereitung erfassen"),
+        "active_section": "workflow",
+        "sample": sample,
+        "form": form,
+        "employee_options": _employee_options(),
+        "nat_options": _nat_options(),
+        "run_options": [{"value": "", "label": _("— bitte wählen —")}]
+        + [{"value": r.pk, "label": f"{r.run_id} · {r.run_date:%d.%m.%Y}"} for r in runs],
+    }
+    return render(request, "frontend/library_prep_form.html", context)
+
+
+def _samples_due_for_sequencing():
+    """Proben für die Sequenzierbeladung: Bibliik erfasst, Beladung noch nicht."""
+    St = ProcessStep.StepType
+    return (
+        Sample.objects
+        .filter(process_steps__step_type=St.LIBRARY_PREP)
+        .exclude(process_steps__step_type=St.SEQUENCING_LOADING)
+        .distinct()
+    )
+
+
+def station_sequencing(request):
+    """Arbeitsliste der Station Sequenzierbeladung (älteste zuerst)."""
+    samples = (
+        _samples_due_for_sequencing()
+        .select_related("patient", "diagnosis")
+        .order_by("entry_date", "internal_id")
+    )
+    context = {
+        "page_title": _("Station Sequenzierbeladung"),
+        "active_section": "workflow",
+        "samples": samples,
+    }
+    return render(request, "frontend/station_sequencing.html", context)
+
+
+def sequencing_create(request, pk):
+    """Dokumentiert eine Sequenzierbeladung für eine Probe."""
+    sample = get_object_or_404(
+        Sample.objects.select_related("patient", "diagnosis"), pk=pk)
+    St = ProcessStep.StepType
+
+    # Reihenfolge der Kette absichern: Bibliik zuerst, Beladung nicht doppelt.
+    if not sample.process_steps.filter(step_type=St.LIBRARY_PREP).exists():
+        messages.info(
+            request, _("Für %(id)s muss zuerst eine Bibliotheksvorbereitung erfasst werden.") % {"id": sample.internal_id})
+        return redirect("frontend:station_sequencing")
+    if sample.process_steps.filter(step_type=St.SEQUENCING_LOADING).exists():
+        messages.info(
+            request, _("Für %(id)s wurde bereits eine Sequenzierbeladung erfasst.") % {"id": sample.internal_id})
+        return redirect("frontend:station_sequencing")
+
+    if request.method == "POST":
+        form = SequencingLoadingForm(request.POST)
+        if form.is_valid():
+            step = form.save(commit=False)
+            step.sample = sample
+            step.save()
+            messages.success(
+                request, _("Sequenzierbeladung für %(id)s wurde erfasst.") % {"id": sample.internal_id})
+            return redirect("frontend:station_sequencing")
+    else:
+        form = SequencingLoadingForm(initial={"step_date": timezone.localdate()})
+
+    context = {
+        "page_title": _("Sequenzierbeladung erfassen"),
+        "active_section": "workflow",
+        "sample": sample,
+        "form": form,
+        "employee_options": _employee_options(),
+        "nat_options": _nat_options(),
+    }
+    return render(request, "frontend/sequencing_form.html", context)
 
 
 def sample_create(request):

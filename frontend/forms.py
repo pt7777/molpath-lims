@@ -14,7 +14,9 @@ from django import forms
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
-from labor.models import Patient, Sample
+from labor.models import (
+    Isolation, LibraryPrep, Patient, Sample, Sectioning, SequencingLoading,
+)
 
 
 class SampleForm(forms.ModelForm):
@@ -63,3 +65,103 @@ class SampleForm(forms.ModelForm):
         if commit:
             sample.save()
         return sample
+
+
+class SectioningForm(forms.ModelForm):
+    """Erfassung eines Schnitt-Schritts (Station Schnitte).
+
+    `step_type` und `nucleic_acid_type` setzt `Sectioning.save()` automatisch;
+    `sample` wird in der View aus der URL gesetzt (nicht im Formular).
+    """
+    class Meta:
+        model = Sectioning
+        fields = ["step_date", "initials", "section_count", "remark"]
+
+    def clean_section_count(self):
+        value = self.cleaned_data.get("section_count")
+        if value is not None and value < 1:
+            raise forms.ValidationError(_("Die Schnittanzahl muss mindestens 1 betragen."))
+        return value
+
+
+class IsolationForm(forms.ModelForm):
+    """Erfassung eines Isolierungs-Schritts (Station Isolierung).
+
+    `step_type` setzt `Isolation.save()` automatisch; `nucleic_acid_type`
+    (DNA/RNA) wird hier erfasst, `sample` in der View aus der URL gesetzt.
+    """
+    # Explizit nicht required: unchecked = False ist ein gültiger Zustand
+    # (NOT-NULL-Boolean; Default-Verhalten würde "required" erzwingen).
+    negative_control_ltb = forms.BooleanField(required=False)
+
+    class Meta:
+        model = Isolation
+        fields = ["step_date", "initials", "nucleic_acid_type", "concentration",
+                  "negative_control_ltb", "remark"]
+
+    def clean_concentration(self):
+        value = self.cleaned_data.get("concentration")
+        if value is not None and value < 0:
+            raise forms.ValidationError(_("Die Konzentration darf nicht negativ sein."))
+        return value
+
+
+class LibraryPrepForm(forms.ModelForm):
+    """Erfassung einer Bibliotheksvorbereitung (Station Bibliotheksvorbereitung).
+
+    `step_type` setzt `LibraryPrep.save()` automatisch; `nucleic_acid_type`
+    (DNA/RNA) und der `run` (Sequenzierlauf) werden hier erfasst, `sample` in der
+    View aus der URL gesetzt. Geschlechtskontrolle (gender_check_*) ist optional
+    und hier bewusst noch nicht erfasst.
+    """
+    class Meta:
+        model = LibraryPrep
+        fields = [
+            "step_date", "initials", "nucleic_acid_type", "run",
+            "index_i7", "index_i5",
+            "conc_quantus", "conc_tapestation", "fragment_length_bp",
+            "input_ng", "dna_volume_ul", "h2o_volume_ul",
+            "upcr_spec", "block_remark", "dilution_remark", "comment", "remark",
+        ]
+
+    # Mengen/Konzentrationen dürfen nicht negativ sein (fragment_length_bp ist
+    # bereits PositiveIntegerField).
+    _NON_NEGATIVE = ("conc_quantus", "conc_tapestation", "input_ng",
+                     "dna_volume_ul", "h2o_volume_ul")
+
+    def clean(self):
+        cleaned = super().clean()
+        for field in self._NON_NEGATIVE:
+            value = cleaned.get(field)
+            if value is not None and value < 0:
+                self.add_error(field, _("Wert darf nicht negativ sein."))
+        return cleaned
+
+
+class SequencingLoadingForm(forms.ModelForm):
+    """Erfassung einer Sequenzierbeladung (Station Sequenzierbeladung).
+
+    `step_type` setzt `SequencingLoading.save()` automatisch; `nucleic_acid_type`
+    (DNA/RNA) wird hier erfasst, `sample` in der View aus der URL gesetzt.
+    """
+    class Meta:
+        model = SequencingLoading
+        fields = [
+            "step_date", "initials", "nucleic_acid_type",
+            "measured_conc_qubit", "dilution_factor", "sample_conc",
+            "estimated_library_size_bp", "molarity_nm", "final_4nm",
+            "library_ul", "reads", "ffpe_bp", "ccfna_bp", "remark",
+        ]
+
+    # Mengen/Konzentrationen dürfen nicht negativ sein (die *_bp- und reads-Felder
+    # sind bereits PositiveInteger/-BigInteger).
+    _NON_NEGATIVE = ("measured_conc_qubit", "dilution_factor", "sample_conc",
+                     "molarity_nm", "final_4nm", "library_ul")
+
+    def clean(self):
+        cleaned = super().clean()
+        for field in self._NON_NEGATIVE:
+            value = cleaned.get(field)
+            if value is not None and value < 0:
+                self.add_error(field, _("Wert darf nicht negativ sein."))
+        return cleaned
