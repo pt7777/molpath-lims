@@ -145,6 +145,72 @@ def sample_list(request):
     return render(request, "frontend/sample_list.html", context)
 
 
+def _step_details(step):
+    """Kuratierte, schritttyp-spezifische Detailfelder (Label, Wert) für die Anzeige."""
+    detail = step.detail
+    if detail is None:
+        return []
+    St = ProcessStep.StepType
+    if step.step_type == St.SECTIONING:
+        return [(_("Schnittanzahl"), detail.section_count)]
+    if step.step_type == St.ISOLATION:
+        return [
+            (_("Konzentration (ng/µl)"), detail.concentration),
+            (_("Negativkontrolle (LTB)"), _("ok") if detail.negative_control_ltb else _("nicht ok")),
+        ]
+    if step.step_type == St.LIBRARY_PREP:
+        return [
+            (_("Lauf"), detail.run_id),
+            (_("Index i7"), detail.index_i7),
+            (_("Index i5"), detail.index_i5),
+            (_("Input (ng)"), detail.input_ng),
+        ]
+    if step.step_type == St.SEQUENCING_LOADING:
+        return [
+            (_("Reads"), detail.reads),
+            (_("Molarität (nM)"), detail.molarity_nm),
+            (_("Qubit-Konz. (ng/µl)"), detail.measured_conc_qubit),
+        ]
+    return []
+
+
+def sample_detail(request, pk):
+    """Statusverfolgung: Detailansicht einer Probe mit Workflow-Verlauf."""
+    sample = get_object_or_404(Sample.objects.with_workflow(), pk=pk)
+    steps = list(sample.process_steps.all())  # vorsortiert inkl. Actor/Subtyp/Reagenzien
+    code, label = _derive_status(sample)
+
+    # Pipeline der vier Stufen: erledigt / aktuell (nächste offene) / ausstehend.
+    present = {s.step_type for s in steps}
+    stages = [{"label": _(dict(ProcessStep.StepType.choices)[st]), "done": st in present}
+              for st in _STAGE_ORDER]
+    first_pending = next((i for i, s in enumerate(stages) if not s["done"]), None)
+    for i, s in enumerate(stages):
+        s["state"] = "done" if s["done"] else ("current" if i == first_pending else "pending")
+
+    steps_data = [{
+        "type_label": s.get_step_type_display(),
+        "nucleic_acid": s.nucleic_acid_type,
+        "show_na": s.nucleic_acid_type != ProcessStep.NucleicAcid.NONE,
+        "date": s.step_date,
+        "actor": s.initials,
+        "remark": s.remark,
+        "details": _step_details(s),
+        "reagents": list(s.reagent_usages.all()),
+    } for s in steps]
+
+    context = {
+        "page_title": _("Probe %(id)s") % {"id": sample.internal_id},
+        "active_section": "samples",
+        "sample": sample,
+        "status": code,
+        "status_label": label,
+        "stages": stages,
+        "steps": steps_data,
+    }
+    return render(request, "frontend/sample_detail.html", context)
+
+
 def sample_create(request):
     """Probeneingang: Formular zum Erfassen einer neuen Probe (Patient als Freitext)."""
     if request.method == "POST":

@@ -286,5 +286,77 @@ msgstr "Next"
 msgid "Seite %(current)s von %(total)s"
 msgstr "Page %(current)s of %(total)s"
 
+msgid "Probe %(id)s"
+msgstr "Sample %(id)s"
+
+msgid "Zurück zur Übersicht"
+msgstr "Back to overview"
+
+msgid "Workflow"
+msgstr "Workflow"
+
+msgid "Erledigt"
+msgstr "Done"
+
+msgid "Aktuell"
+msgstr "Current"
+
+msgid "Ausstehend"
+msgstr "Pending"
+
+msgid "Arbeitsschritte"
+msgstr "Work steps"
+
+msgid "Noch keine Arbeitsschritte erfasst."
+msgstr "No work steps recorded yet."
+
+msgid "Verbrauchte Reagenzien"
+msgstr "Reagents used"
+
+msgid "Charge"
+msgstr "Lot"
+
+msgid "Ja"
+msgstr "Yes"
+
+msgid "Nein"
+msgstr "No"
+
+msgid "Schnittanzahl"
+msgstr "Number of sections"
+
+msgid "Konzentration (ng/µl)"
+msgstr "Concentration (ng/µl)"
+
+msgid "Negativkontrolle (LTB)"
+msgstr "Negative control (LTB)"
+
+msgid "ok"
+msgstr "ok"
+
+msgid "nicht ok"
+msgstr "not ok"
+
+msgid "Lauf"
+msgstr "Run"
+
+msgid "Index i7"
+msgstr "Index i7"
+
+msgid "Index i5"
+msgstr "Index i5"
+
+msgid "Input (ng)"
+msgstr "Input (ng)"
+
+msgid "Reads"
+msgstr "Reads"
+
+msgid "Molarität (nM)"
+msgstr "Molarity (nM)"
+
+msgid "Qubit-Konz. (ng/µl)"
+msgstr "Qubit conc. (ng/µl)"
+
 msgid "Probe %(id)s wurde erfasst."
 msgstr "Sample %(id)s has been recorded."

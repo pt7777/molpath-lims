@@ -198,3 +198,48 @@ class SampleListTests(TestCase):
     def test_empty_state(self):
         response = self.client.get(self.url, {"q": "GIBTESNICHT"})
         self.assertContains(response, "Keine Proben gefunden")
+
+    def test_internal_id_links_to_detail(self):
+        sample = Sample.objects.get(internal_id="NGS-1")
+        response = self.client.get(self.url)
+        self.assertContains(response, reverse("frontend:sample_detail", args=[sample.pk]))
+
+
+class SampleDetailTests(TestCase):
+    def setUp(self):
+        self.emp = Employee.objects.create(initials="AB", last_name="Beispiel", first_name="Anna")
+        self.diag = Diagnosis.objects.get(diagnosis_name="NSCLC")
+        self.pat = Patient.objects.create(
+            patient_id="P1", last_name="Mustermann", first_name="Erika", birth_date=date(1980, 1, 1))
+        self.sample = Sample.objects.create(
+            hist_sample_id="H-1", internal_id="NGS-1", entry_date=date(2026, 6, 1),
+            material_type="FFPE", tumor_content=Decimal("30"), patient=self.pat, diagnosis=self.diag)
+
+    def _url(self):
+        return reverse("frontend:sample_detail", args=[self.sample.pk])
+
+    def test_detail_renders_master_data(self):
+        response = self.client.get(self._url())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "NGS-1")
+        self.assertContains(response, "Mustermann")
+        self.assertContains(response, "NSCLC")
+        self.assertContains(response, "Eingegangen")          # abgeleiteter Status
+
+    def test_detail_empty_workflow(self):
+        response = self.client.get(self._url())
+        self.assertContains(response, "Noch keine Arbeitsschritte erfasst")
+
+    def test_detail_shows_recorded_step(self):
+        Sectioning.objects.create(
+            sample=self.sample, step_date=date(2026, 6, 2), initials=self.emp, section_count=4)
+        response = self.client.get(self._url())
+        self.assertContains(response, "Schnittanzahl")         # Detail-Label des Schritts
+        self.assertContains(response, "Erledigt")              # Pipeline-Stufe abgehakt
+        self.assertContains(response, "AB")                    # Actor (Initialen)
+        # in_progress: Badge zeigt den Stufennamen (wie im Dashboard), nicht "Eingegangen"
+        self.assertNotContains(response, "Eingegangen")
+
+    def test_detail_404_for_unknown_sample(self):
+        response = self.client.get(reverse("frontend:sample_detail", args=[999999]))
+        self.assertEqual(response.status_code, 404)
