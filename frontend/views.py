@@ -9,7 +9,8 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from labor.models import (
-    Diagnosis, Employee, ProcessStep, Reagent, Sample, Sectioning, SequencingRun,
+    Device, Diagnosis, Employee, ProcessStep, Reagent, Sample, Sectioning,
+    SequencingRun,
 )
 
 from .forms import (
@@ -518,6 +519,86 @@ def sequencing_create(request, pk):
         "nat_options": _nat_options(),
     }
     return render(request, "frontend/sequencing_form.html", context)
+
+
+def _paginate(request, queryset, per_page=20):
+    """Standard-Pagination: liefert (page_obj, querystring ohne page, page_label)."""
+    paginator = Paginator(queryset, per_page)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    params = request.GET.copy()
+    params.pop("page", None)
+    page_label = _("Seite %(current)s von %(total)s") % {
+        "current": page_obj.number, "total": paginator.num_pages}
+    return page_obj, params.urlencode(), page_label
+
+
+def inventory_overview(request):
+    """Bestandsübersicht: Reagenzien und Geräte mit Kennzahlen (Geräte- & Reagenzienbereich)."""
+    context = {
+        "page_title": _("Geräte & Reagenzien"),
+        "active_section": "inventory",
+        "reagent_count": Reagent.objects.count(),
+        "device_count": Device.objects.count(),
+        "low_reagents": Reagent.objects.filter(current_stock__lt=F("minimum_stock")).count(),
+    }
+    return render(request, "frontend/inventory.html", context)
+
+
+def reagent_list(request):
+    """Reagenzienliste mit Suche, Mindestbestands-Filter und Bestandsstatus."""
+    q = request.GET.get("q", "").strip()
+    only_low = request.GET.get("low", "") == "1"
+
+    reagents = Reagent.objects.all()
+    if q:
+        reagents = reagents.filter(
+            Q(reagent_name__icontains=q)
+            | Q(article_number__icontains=q)
+            | Q(manufacturer__icontains=q)
+        )
+    if only_low:
+        reagents = reagents.filter(current_stock__lt=F("minimum_stock"))
+    reagents = reagents.order_by("reagent_name")
+
+    page_obj, querystring, page_label = _paginate(request, reagents)
+    context = {
+        "page_title": _("Reagenzien"),
+        "active_section": "inventory",
+        "page_obj": page_obj,
+        "querystring": querystring,
+        "page_label": page_label,
+        "q": q,
+        "only_low": only_low,
+        "has_filters": bool(q or only_low),
+    }
+    return render(request, "frontend/reagent_list.html", context)
+
+
+def device_list(request):
+    """Geräteliste mit Suche."""
+    q = request.GET.get("q", "").strip()
+
+    devices = Device.objects.all()
+    if q:
+        devices = devices.filter(
+            Q(device_name__icontains=q)
+            | Q(inventory_number__icontains=q)
+            | Q(manufacturer__icontains=q)
+            | Q(location__icontains=q)
+        )
+    devices = devices.order_by("device_name")
+
+    page_obj, querystring, page_label = _paginate(request, devices)
+    context = {
+        "page_title": _("Geräte"),
+        "active_section": "inventory",
+        "page_obj": page_obj,
+        "querystring": querystring,
+        "page_label": page_label,
+        "q": q,
+        "has_filters": bool(q),
+    }
+    return render(request, "frontend/device_list.html", context)
 
 
 def sample_create(request):

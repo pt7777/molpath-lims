@@ -604,3 +604,50 @@ class WorkflowSequencingTests(TestCase):
         self.assertEqual(
             self.done.process_steps.filter(
                 step_type=ProcessStep.StepType.SEQUENCING_LOADING).count(), 1)
+
+
+class InventoryTests(TestCase):
+    def setUp(self):
+        Reagent.objects.create(
+            article_number="R-LOW", reagent_name="DNA Isolation Kit", unit="Stk",
+            current_stock=1, minimum_stock=5)
+        Reagent.objects.create(
+            article_number="R-OK", reagent_name="Waschpuffer", unit="ml",
+            current_stock=500, minimum_stock=100)
+        Device.objects.create(
+            inventory_number="DEV-NS", device_name="NextSeq 550",
+            manufacturer="Illumina", location="Labor 1")
+
+    def test_overview_links_and_low_warning(self):
+        response = self.client.get(reverse("frontend:inventory"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, reverse("frontend:reagent_list"))
+        self.assertContains(response, reverse("frontend:device_list"))
+        self.assertContains(response, "unter Mindestbestand")   # eine Charge unter Minimum
+
+    def test_reagent_list_shows_status(self):
+        response = self.client.get(reverse("frontend:reagent_list"))
+        self.assertContains(response, "DNA Isolation Kit")
+        self.assertContains(response, "Waschpuffer")
+        self.assertContains(response, "Unter Mindestbestand")   # Status-Badge der Low-Charge
+
+    def test_reagent_low_filter(self):
+        response = self.client.get(reverse("frontend:reagent_list"), {"low": "1"})
+        self.assertContains(response, "DNA Isolation Kit")
+        self.assertNotContains(response, "Waschpuffer")
+
+    def test_reagent_search(self):
+        response = self.client.get(reverse("frontend:reagent_list"), {"q": "Wasch"})
+        self.assertContains(response, "Waschpuffer")
+        self.assertNotContains(response, "DNA Isolation Kit")
+
+    def test_reagent_empty_state(self):
+        response = self.client.get(reverse("frontend:reagent_list"), {"q": "GIBTESNICHT"})
+        self.assertContains(response, "Keine Reagenzien gefunden")
+
+    def test_device_list_and_search(self):
+        response = self.client.get(reverse("frontend:device_list"))
+        self.assertContains(response, "NextSeq 550")
+        self.assertContains(response, "Labor 1")
+        empty = self.client.get(reverse("frontend:device_list"), {"q": "GIBTESNICHT"})
+        self.assertContains(empty, "Keine Geräte gefunden")

@@ -56,21 +56,7 @@
     </tbody>
     {% endtable %}
 
-    {% if page_obj.paginator.num_pages > 1 %}
-    <div class="mt-4 flex items-center justify-between">
-        <span class="text-sm text-slate-500 dark:text-slate-400">{{ page_label }}</span>
-        <div class="flex gap-2">
-            {% if page_obj.has_previous %}
-            <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}"
-               class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">{% translate "Zurück" %}</a>
-            {% endif %}
-            {% if page_obj.has_next %}
-            <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}"
-               class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">{% translate "Weiter" %}</a>
-            {% endif %}
-        </div>
-    </div>
-    {% endif %}
+    {% include "frontend/partials/_pagination.html" %}
 
     {% else %}
     <div class="rounded-xl border border-dashed border-slate-200 py-12 text-center dark:border-slate-700">

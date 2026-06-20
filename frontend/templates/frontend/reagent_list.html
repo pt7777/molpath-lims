@@ -1,0 +1,68 @@
+{% extends "frontend/base.html" %}
+{% load i18n ui %}
+
+{% block content %}
+<div class="mb-6">
+    <a href="{% url 'frontend:inventory' %}" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← {% translate "Geräte & Reagenzien" %}</a>
+    <h2 class="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">{% translate "Reagenzien" %}</h2>
+    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ page_obj.paginator.count }} {% translate "Reagenzien" %}</p>
+</div>
+
+{# Filter (GET, kein JavaScript) #}
+{% card %}
+    <form method="get" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {% form_field label=_("Suche") name="q" type="search" value=q placeholder=_("Bezeichnung, Artikelnummer oder Hersteller") %}
+        <div class="flex items-end">
+            {% form_field label=_("Nur unter Mindestbestand") name="low" type="checkbox" value=only_low %}
+        </div>
+        <div class="flex items-end gap-2">
+            <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Filtern" %}</button>
+            {% if has_filters %}
+            <a href="{% url 'frontend:reagent_list' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">{% translate "Zurücksetzen" %}</a>
+            {% endif %}
+        </div>
+    </form>
+{% endcard %}
+
+<div class="mt-6">
+    {% if page_obj %}
+    {% table %}
+    <thead class="bg-slate-50 dark:bg-slate-900/40">
+        <tr>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Bezeichnung" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Artikelnummer" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Hersteller" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Bestand" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Mindestbestand" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Status" %}</th>
+        </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+        {% for r in page_obj %}
+        <tr class="{% if r.below_minimum %}bg-red-50/40 dark:bg-red-950/20{% endif %}">
+            <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ r.reagent_name }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ r.article_number }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ r.manufacturer|default:"—" }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ r.current_stock }} {{ r.unit }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ r.minimum_stock }} {{ r.unit }}</td>
+            <td class="px-4 py-3">
+                {% if r.below_minimum %}
+                <span class="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950 dark:text-red-300">{% translate "Unter Mindestbestand" %}</span>
+                {% else %}
+                <span class="inline-flex items-center rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-700 dark:bg-teal-950 dark:text-teal-300">{% translate "OK" %}</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+    {% endtable %}
+
+    {% include "frontend/partials/_pagination.html" %}
+
+    {% else %}
+    <div class="rounded-xl border border-dashed border-slate-200 py-12 text-center dark:border-slate-700">
+        <p class="text-sm text-slate-400 dark:text-slate-500">{% translate "Keine Reagenzien gefunden." %}</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

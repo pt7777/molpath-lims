@@ -16,11 +16,12 @@
         {% url 'frontend:sample_create' as url_intake %}
         {% url 'frontend:sample_list' as url_samples %}
         {% url 'frontend:workflow' as url_workflow %}
+        {% url 'frontend:inventory' as url_inventory %}
         {% include "frontend/partials/_nav_item.html" with label=lbl_dashboard section="dashboard" icon="home" url="/" %}
         {% include "frontend/partials/_nav_item.html" with label=lbl_intake section="intake" icon="tube" url=url_intake %}
         {% include "frontend/partials/_nav_item.html" with label=lbl_samples section="samples" icon="list" url=url_samples %}
         {% include "frontend/partials/_nav_item.html" with label=lbl_workflow section="workflow" icon="workflow" url=url_workflow %}
-        {% include "frontend/partials/_nav_item.html" with label=lbl_inventory section="inventory" icon="devices" url="#" soon=True %}
+        {% include "frontend/partials/_nav_item.html" with label=lbl_inventory section="inventory" icon="devices" url=url_inventory %}
         {% include "frontend/partials/_nav_item.html" with label=lbl_user section="user" icon="users" url="#" soon=True %}
     </nav>
 

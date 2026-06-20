@@ -528,3 +528,60 @@ msgstr "Sequencing loading has already been recorded for %(id)s."
 
 msgid "Für %(id)s muss zuerst eine Bibliotheksvorbereitung erfasst werden."
 msgstr "Library prep must be recorded for %(id)s first."
+
+msgid "Bestände und Geräte im Überblick."
+msgstr "Overview of stock and devices."
+
+msgid "Reagenzien"
+msgstr "Reagents"
+
+msgid "Geräte"
+msgstr "Devices"
+
+msgid "unter Mindestbestand"
+msgstr "below minimum stock"
+
+msgid "Bezeichnung, Artikelnummer oder Hersteller"
+msgstr "Name, article number or manufacturer"
+
+msgid "Nur unter Mindestbestand"
+msgstr "Only below minimum stock"
+
+msgid "Bezeichnung"
+msgstr "Name"
+
+msgid "Artikelnummer"
+msgstr "Article number"
+
+msgid "Hersteller"
+msgstr "Manufacturer"
+
+msgid "Bestand"
+msgstr "Stock"
+
+msgid "Mindestbestand"
+msgstr "Minimum stock"
+
+msgid "Unter Mindestbestand"
+msgstr "Below minimum stock"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Keine Reagenzien gefunden."
+msgstr "No reagents found."
+
+msgid "Inventarnummer"
+msgstr "Inventory number"
+
+msgid "Standort"
+msgstr "Location"
+
+msgid "Anschaffungsdatum"
+msgstr "Purchase date"
+
+msgid "Bezeichnung, Inventarnummer, Hersteller oder Standort"
+msgstr "Name, inventory number, manufacturer or location"
+
+msgid "Keine Geräte gefunden."
+msgstr "No devices found."
