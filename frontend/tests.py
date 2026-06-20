@@ -651,3 +651,64 @@ class InventoryTests(TestCase):
         self.assertContains(response, "Labor 1")
         empty = self.client.get(reverse("frontend:device_list"), {"q": "GIBTESNICHT"})
         self.assertContains(empty, "Keine Geräte gefunden")
+
+
+class ReagentWriteTests(TestCase):
+    def setUp(self):
+        self.reagent = Reagent.objects.create(
+            article_number="R1", reagent_name="DNA Kit", unit="Stk",
+            current_stock=2, minimum_stock=5)
+
+    def test_create_reagent(self):
+        response = self.client.post(reverse("frontend:reagent_create"), {
+            "article_number": "R2", "reagent_name": "Puffer", "manufacturer": "Acme",
+            "unit": "ml", "current_stock": "100", "minimum_stock": "20"})
+        self.assertRedirects(response, reverse("frontend:reagent_list"))
+        self.assertTrue(Reagent.objects.filter(pk="R2", reagent_name="Puffer").exists())
+
+    def test_create_rejects_duplicate_article_number(self):
+        response = self.client.post(reverse("frontend:reagent_create"), {
+            "article_number": "R1", "reagent_name": "Überschrieben", "unit": "Stk",
+            "current_stock": "9", "minimum_stock": "9"})
+        self.assertEqual(response.status_code, 200)               # Formular mit Fehler
+        self.reagent.refresh_from_db()
+        self.assertEqual(self.reagent.reagent_name, "DNA Kit")    # nicht überschrieben
+        self.assertEqual(Reagent.objects.count(), 1)
+
+    def test_edit_keeps_primary_key(self):
+        response = self.client.post(reverse("frontend:reagent_edit", args=["R1"]), {
+            "article_number": "HACKED", "reagent_name": "DNA Kit v2", "unit": "Stk",
+            "current_stock": "2", "minimum_stock": "5"})
+        self.assertRedirects(response, reverse("frontend:reagent_list"))
+        self.assertFalse(Reagent.objects.filter(pk="HACKED").exists())
+        self.assertEqual(Reagent.objects.get(pk="R1").reagent_name, "DNA Kit v2")
+
+    def test_adjust_stock_incoming(self):
+        response = self.client.post(
+            reverse("frontend:reagent_adjust_stock", args=["R1"]),
+            {"direction": "in", "quantity": "10"})
+        self.assertRedirects(response, reverse("frontend:reagent_list"))
+        self.reagent.refresh_from_db()
+        self.assertEqual(self.reagent.current_stock, 12)
+
+    def test_adjust_stock_outgoing_within_stock(self):
+        response = self.client.post(
+            reverse("frontend:reagent_adjust_stock", args=["R1"]),
+            {"direction": "out", "quantity": "1"})
+        self.assertRedirects(response, reverse("frontend:reagent_list"))
+        self.reagent.refresh_from_db()
+        self.assertEqual(self.reagent.current_stock, 1)
+
+    def test_adjust_stock_outgoing_exceeding_is_rejected(self):
+        response = self.client.post(
+            reverse("frontend:reagent_adjust_stock", args=["R1"]),
+            {"direction": "out", "quantity": "100"})
+        self.assertEqual(response.status_code, 200)
+        self.reagent.refresh_from_db()
+        self.assertEqual(self.reagent.current_stock, 2)           # unverändert
+
+    def test_list_has_write_actions(self):
+        response = self.client.get(reverse("frontend:reagent_list"))
+        self.assertContains(response, reverse("frontend:reagent_create"))
+        self.assertContains(response, reverse("frontend:reagent_edit", args=["R1"]))
+        self.assertContains(response, reverse("frontend:reagent_adjust_stock", args=["R1"]))

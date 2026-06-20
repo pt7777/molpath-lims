@@ -14,8 +14,8 @@ from labor.models import (
 )
 
 from .forms import (
-    IsolationForm, LibraryPrepForm, SampleForm, SectioningForm,
-    SequencingLoadingForm,
+    IsolationForm, LibraryPrepForm, ReagentForm, SampleForm, SectioningForm,
+    SequencingLoadingForm, StockAdjustForm,
 )
 
 # Reihenfolge der Workflow-Stufen (für die Bestimmung der weitesten erreichten Stufe).
@@ -599,6 +599,68 @@ def device_list(request):
         "has_filters": bool(q),
     }
     return render(request, "frontend/device_list.html", context)
+
+
+def reagent_create(request):
+    """Legt ein neues Reagenz an (Bestandsverwaltung)."""
+    form = ReagentForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        reagent = form.save()
+        messages.success(request, _("Reagenz %(name)s wurde angelegt.") % {"name": reagent.reagent_name})
+        return redirect("frontend:reagent_list")
+    context = {
+        "page_title": _("Neues Reagenz"),
+        "active_section": "inventory",
+        "form": form,
+        "is_edit": False,
+    }
+    return render(request, "frontend/reagent_form.html", context)
+
+
+def reagent_edit(request, pk):
+    """Bearbeitet ein Reagenz; die Artikelnummer (PK) bleibt unveränderlich."""
+    reagent = get_object_or_404(Reagent, pk=pk)
+    form = ReagentForm(request.POST or None, instance=reagent)
+    form.fields["article_number"].disabled = True
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, _("Reagenz %(name)s wurde aktualisiert.") % {"name": reagent.reagent_name})
+        return redirect("frontend:reagent_list")
+    context = {
+        "page_title": _("Reagenz bearbeiten"),
+        "active_section": "inventory",
+        "form": form,
+        "is_edit": True,
+        "reagent": reagent,
+    }
+    return render(request, "frontend/reagent_form.html", context)
+
+
+def reagent_adjust_stock(request, pk):
+    """Passt den Bestand eines Reagenzes per Zu-/Abgang an."""
+    reagent = get_object_or_404(Reagent, pk=pk)
+    form = StockAdjustForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        qty = form.cleaned_data["quantity"]
+        direction = form.cleaned_data["direction"]
+        if direction == "out" and qty > reagent.current_stock:
+            form.add_error("quantity", _("Abgang übersteigt den aktuellen Bestand."))
+        else:
+            reagent.current_stock += qty if direction == "in" else -qty
+            reagent.save(update_fields=["current_stock"])
+            messages.success(request, _("Bestand von %(name)s wurde angepasst.") % {"name": reagent.reagent_name})
+            return redirect("frontend:reagent_list")
+    context = {
+        "page_title": _("Bestand anpassen"),
+        "active_section": "inventory",
+        "reagent": reagent,
+        "form": form,
+        "direction_options": [
+            {"value": "in", "label": _("Zugang")},
+            {"value": "out", "label": _("Abgang")},
+        ],
+    }
+    return render(request, "frontend/reagent_stock_form.html", context)
 
 
 def sample_create(request):

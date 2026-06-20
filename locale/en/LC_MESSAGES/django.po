@@ -585,3 +585,51 @@ msgstr "Name, inventory number, manufacturer or location"
 
 msgid "Keine Geräte gefunden."
 msgstr "No devices found."
+
+msgid "Neues Reagenz"
+msgstr "New reagent"
+
+msgid "Reagenz bearbeiten"
+msgstr "Edit reagent"
+
+msgid "Reagenzdaten"
+msgstr "Reagent data"
+
+msgid "Einheit"
+msgstr "Unit"
+
+msgid "Bearbeiten"
+msgstr "Edit"
+
+msgid "Bestand anpassen"
+msgstr "Adjust stock"
+
+msgid "Aktueller Bestand"
+msgstr "Current stock"
+
+msgid "Richtung"
+msgstr "Direction"
+
+msgid "Zugang"
+msgstr "Incoming"
+
+msgid "Abgang"
+msgstr "Outgoing"
+
+msgid "Menge"
+msgstr "Quantity"
+
+msgid "Diese Artikelnummer ist bereits vergeben."
+msgstr "This article number is already in use."
+
+msgid "Abgang übersteigt den aktuellen Bestand."
+msgstr "Outgoing exceeds current stock."
+
+msgid "Reagenz %(name)s wurde angelegt."
+msgstr "Reagent %(name)s has been created."
+
+msgid "Reagenz %(name)s wurde aktualisiert."
+msgstr "Reagent %(name)s has been updated."
+
+msgid "Bestand von %(name)s wurde angepasst."
+msgstr "Stock of %(name)s has been adjusted."

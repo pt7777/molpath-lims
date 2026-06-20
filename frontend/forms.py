@@ -15,7 +15,8 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
 from labor.models import (
-    Isolation, LibraryPrep, Patient, Sample, Sectioning, SequencingLoading,
+    Isolation, LibraryPrep, Patient, Reagent, Sample, Sectioning,
+    SequencingLoading,
 )
 
 
@@ -136,6 +137,43 @@ class LibraryPrepForm(forms.ModelForm):
             if value is not None and value < 0:
                 self.add_error(field, _("Wert darf nicht negativ sein."))
         return cleaned
+
+
+class ReagentForm(forms.ModelForm):
+    """Anlegen/Bearbeiten eines Reagenzes (Bestandsverwaltung).
+
+    Beim Bearbeiten wird `article_number` (Primärschlüssel) in der View per
+    `disabled` festgesetzt; beim Anlegen wird er erfasst und auf Eindeutigkeit
+    geprüft (sonst würde ein doppelter PK den vorhandenen Datensatz überschreiben).
+    """
+    class Meta:
+        model = Reagent
+        fields = ["article_number", "reagent_name", "manufacturer", "unit",
+                  "current_stock", "minimum_stock"]
+
+    def clean_article_number(self):
+        value = self.cleaned_data["article_number"]
+        if self.instance._state.adding and Reagent.objects.filter(pk=value).exists():
+            raise forms.ValidationError(_("Diese Artikelnummer ist bereits vergeben."))
+        return value
+
+    def clean_current_stock(self):
+        value = self.cleaned_data.get("current_stock")
+        if value is not None and value < 0:
+            raise forms.ValidationError(_("Wert darf nicht negativ sein."))
+        return value
+
+    def clean_minimum_stock(self):
+        value = self.cleaned_data.get("minimum_stock")
+        if value is not None and value < 0:
+            raise forms.ValidationError(_("Wert darf nicht negativ sein."))
+        return value
+
+
+class StockAdjustForm(forms.Form):
+    """Bestand eines Reagenzes per Zu-/Abgang anpassen (Menge > 0)."""
+    direction = forms.ChoiceField(choices=[("in", _("Zugang")), ("out", _("Abgang"))])
+    quantity = forms.IntegerField(min_value=1, label=_("Menge"))
 
 
 class SequencingLoadingForm(forms.ModelForm):
