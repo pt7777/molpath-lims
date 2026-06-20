@@ -153,3 +153,102 @@ msgstr "Library prep"
 
 msgid "Sequenzierbeladung"
 msgstr "Sequencing loading"
+
+msgid "Probeneingang"
+msgstr "Sample intake"
+
+msgid "Neue Probe erfassen"
+msgstr "Register new sample"
+
+msgid "Probendaten beim Eingang im Labor erfassen."
+msgstr "Record sample data on arrival in the lab."
+
+msgid "Probendaten"
+msgstr "Sample data"
+
+msgid "Probe-ID"
+msgstr "Sample ID"
+
+msgid "Diagnose"
+msgstr "Diagnosis"
+
+msgid "Eingangsdatum"
+msgstr "Entry date"
+
+msgid "Tumorgehalt (%)"
+msgstr "Tumor content (%)"
+
+msgid "Bei Liquid Biopsy leer lassen."
+msgstr "Leave empty for liquid biopsy."
+
+msgid "Block"
+msgstr "Block"
+
+msgid "Wiederholer"
+msgstr "Repeat"
+
+msgid "Bemerkung"
+msgstr "Remark"
+
+msgid "Optionale Notiz …"
+msgstr "Optional note …"
+
+msgid "Probe speichern"
+msgstr "Save sample"
+
+msgid "Abbrechen"
+msgstr "Cancel"
+
+msgid "Nachname"
+msgstr "Last name"
+
+msgid "Vorname"
+msgstr "First name"
+
+msgid "Geburtsdatum"
+msgstr "Date of birth"
+
+msgid "Diagnosen verwalten"
+msgstr "Manage diagnoses"
+
+msgid "Löschen"
+msgstr "Delete"
+
+msgid "Noch keine Diagnosen."
+msgstr "No diagnoses yet."
+
+msgid "— bitte wählen —"
+msgstr "— please select —"
+
+msgid "Neue Diagnose"
+msgstr "New diagnosis"
+
+msgid "Name der Diagnose"
+msgstr "Diagnosis name"
+
+msgid "Hinzufügen"
+msgstr "Add"
+
+msgid "Bitte einen Diagnosenamen eingeben."
+msgstr "Please enter a diagnosis name."
+
+msgid "Diagnose %(name)s wurde hinzugefügt."
+msgstr "Diagnosis %(name)s has been added."
+
+msgid "Diagnose %(name)s ist bereits vorhanden."
+msgstr "Diagnosis %(name)s already exists."
+
+msgid "Diagnose %(name)s wurde gelöscht."
+msgstr "Diagnosis %(name)s has been deleted."
+
+msgid "Diagnose %(name)s kann nicht gelöscht werden, da sie von Proben verwendet wird."
+msgstr "Diagnosis %(name)s cannot be deleted because it is used by samples."
+
+msgid "Tumorgehalt ist außer bei Liquid Biopsy erforderlich."
+msgstr "Tumor content is required except for liquid biopsy."
+
+msgid "Tumorgehalt muss zwischen 0 und 100 liegen."
+msgstr "Tumor content must be between 0 and 100."
+
+msgid "Probe %(id)s wurde erfasst."
+msgstr "Sample %(id)s has been recorded."

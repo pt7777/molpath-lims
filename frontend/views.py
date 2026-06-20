@@ -1,11 +1,15 @@
-from django.db.models import F
+from django.contrib import messages
+from django.db.models import F, ProtectedError
 from django.http import HttpResponseRedirect
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from labor.models import ProcessStep, Reagent, Sample, SequencingRun
+from labor.models import Diagnosis, ProcessStep, Reagent, Sample, SequencingRun
+
+from .forms import SampleForm
 
 # Reihenfolge der Workflow-Stufen (für die Bestimmung der weitesten erreichten Stufe).
 _STAGE_ORDER = [
@@ -70,6 +74,66 @@ def home(request):
         "sample_rows": sample_rows,
     }
     return render(request, "frontend/home.html", context)
+
+
+def sample_create(request):
+    """Probeneingang: Formular zum Erfassen einer neuen Probe (Patient als Freitext)."""
+    if request.method == "POST":
+        form = SampleForm(request.POST)
+        if form.is_valid():
+            sample = form.save()
+            messages.success(request, _("Probe %(id)s wurde erfasst.") % {"id": sample.internal_id})
+            return redirect("frontend:home")
+    else:
+        form = SampleForm(initial={"entry_date": timezone.localdate()})
+
+    diagnoses = Diagnosis.objects.order_by("diagnosis_name")
+    blank = [{"value": "", "label": _("— bitte wählen —")}]
+    context = {
+        "page_title": _("Probeneingang"),
+        "active_section": "intake",
+        "form": form,
+        "material_options": blank + [{"value": code, "label": label} for code, label in Sample.Material.choices],
+        "diagnosis_options": blank + [{"value": str(d.pk), "label": d.diagnosis_name} for d in diagnoses],
+        "diagnoses": diagnoses,
+    }
+    return render(request, "frontend/sample_form.html", context)
+
+
+@require_POST
+def diagnosis_create(request):
+    """Legt eine neue Diagnose aus der Verwaltung des Probeneingangs an."""
+    name = (request.POST.get("diagnosis_name") or "").strip()
+    if not name:
+        messages.error(request, _("Bitte einen Diagnosenamen eingeben."))
+    else:
+        _diag, created = Diagnosis.objects.get_or_create(diagnosis_name=name)
+        if created:
+            messages.success(request, _("Diagnose %(name)s wurde hinzugefügt.") % {"name": name})
+        else:
+            messages.info(request, _("Diagnose %(name)s ist bereits vorhanden.") % {"name": name})
+    return redirect("frontend:sample_create")
+
+
+@require_POST
+def diagnosis_delete(request, pk):
+    """Löscht eine Diagnose aus der Verwaltung des Probeneingangs.
+
+    Von Proben referenzierte Diagnosen sind per FK (PROTECT) geschützt und
+    erzeugen statt eines Fehlers eine verständliche Meldung.
+    """
+    diagnosis = get_object_or_404(Diagnosis, pk=pk)
+    name = diagnosis.diagnosis_name
+    try:
+        diagnosis.delete()
+        messages.success(request, _("Diagnose %(name)s wurde gelöscht.") % {"name": name})
+    except ProtectedError:
+        messages.error(
+            request,
+            _("Diagnose %(name)s kann nicht gelöscht werden, da sie von Proben verwendet wird.")
+            % {"name": name},
+        )
+    return redirect("frontend:sample_create")
 
 
 def components(request):

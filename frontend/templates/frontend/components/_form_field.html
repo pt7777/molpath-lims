@@ -1,4 +1,18 @@
-{# Präsentations-Formularfeld: Label, Eingabe (text/textarea/select), Hilfe/Fehler. #}
+{# Präsentations-Formularfeld: Label, Eingabe (text/textarea/select/checkbox), Hilfe/Fehler. #}
+{% if type == "checkbox" %}
+<div>
+    <label class="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+        <input type="checkbox" {% if id %}id="{{ id }}"{% endif %} name="{{ name }}" value="1"{% if value %} checked{% endif %}{% if required %} required{% endif %}
+               class="h-4 w-4 rounded border-slate-300 text-brand focus:ring-2 focus:ring-brand/40 dark:border-slate-600 dark:bg-slate-700">
+        <span>{{ label }}{% if required %}<span class="text-red-500"> *</span>{% endif %}</span>
+    </label>
+    {% if error %}
+    <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ error }}</p>
+    {% elif help %}
+    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ help }}</p>
+    {% endif %}
+</div>
+{% else %}
 <div>
     {% if label %}
     <label {% if id %}for="{{ id }}"{% endif %} class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
@@ -9,16 +23,24 @@
     {% if type == "textarea" %}
     <textarea {% if id %}id="{{ id }}"{% endif %} name="{{ name }}" rows="3"
               placeholder="{{ placeholder }}"{% if required %} required{% endif %}
-              class="{{ input_class }}">{{ value }}</textarea>
+              class="{{ input_class }}">{{ value|default_if_none:"" }}</textarea>
     {% elif type == "select" %}
     <select {% if id %}id="{{ id }}"{% endif %} name="{{ name }}"{% if required %} required{% endif %} class="{{ input_class }}">
         {% for opt in options %}
         <option value="{{ opt.value }}"{% if opt.value == value %} selected{% endif %}>{{ opt.label }}</option>
         {% endfor %}
     </select>
+    {% elif type == "combobox" %}
+    {# Auswahl + Freitext (kein JavaScript): natives <input list> + <datalist>. #}
+    <input type="text" {% if id %}id="{{ id }}"{% endif %} name="{{ name }}" list="dl_{{ name }}"
+           value="{{ value|default_if_none:'' }}" placeholder="{{ placeholder }}"{% if required %} required{% endif %}
+           class="{{ input_class }}">
+    <datalist id="dl_{{ name }}">
+        {% for opt in options %}<option value="{{ opt.value }}"></option>{% endfor %}
+    </datalist>
     {% else %}
     <input type="{{ type }}" {% if id %}id="{{ id }}"{% endif %} name="{{ name }}"
-           value="{{ value }}" placeholder="{{ placeholder }}"{% if required %} required{% endif %}
+           value="{{ value|default_if_none:'' }}" placeholder="{{ placeholder }}"{% if required %} required{% endif %}
            class="{{ input_class }}">
     {% endif %}
 
@@ -28,3 +50,4 @@
     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ help }}</p>
     {% endif %}
 </div>
+{% endif %}

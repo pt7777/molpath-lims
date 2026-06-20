@@ -46,3 +46,87 @@ class DashboardTests(TestCase):
         self.assertContains(response, "Eingegangen")     # received
         self.assertContains(response, "Schnitte")        # in_progress-Stufenlabel
         self.assertContains(response, "Abgeschlossen")   # completed
+
+
+class SampleIntakeTests(TestCase):
+    url = None  # gesetzt in setUp
+
+    def setUp(self):
+        self.url = reverse("frontend:sample_create")
+
+    def _post_data(self, **overrides):
+        nsclc = Diagnosis.objects.get(diagnosis_name="NSCLC")
+        data = {
+            "internal_id": "NGS-100",
+            "hist_sample_id": "H-100",
+            "patient_last_name": "Muster",
+            "patient_first_name": "Max",
+            "patient_birth_date": "1970-01-01",
+            "diagnosis": str(nsclc.pk),
+            "material_type": "FFPE",
+            "entry_date": "2026-06-20",
+            "tumor_content": "40",
+            "block": "",
+            "remark": "",
+        }
+        data.update(overrides)
+        return data
+
+    def test_form_page_renders(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Neue Probe erfassen")
+
+    def test_seeded_diagnoses_listed(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, "NSCLC")
+        self.assertContains(response, "Sarkom")
+
+    def test_valid_post_creates_sample_patient_and_redirects(self):
+        response = self.client.post(self.url, self._post_data())
+        self.assertRedirects(response, reverse("frontend:home"))
+        sample = Sample.objects.get(internal_id="NGS-100")
+        self.assertEqual(sample.material_type, "FFPE")
+        self.assertEqual(sample.tumor_content, Decimal("40"))
+        self.assertEqual(sample.patient.last_name, "Muster")
+        self.assertEqual(sample.patient.birth_date, date(1970, 1, 1))
+        self.assertEqual(sample.diagnosis.diagnosis_name, "NSCLC")
+
+    def test_add_new_diagnosis(self):
+        response = self.client.post(
+            reverse("frontend:diagnosis_create"), {"diagnosis_name": "Seltene Entität"})
+        self.assertRedirects(response, self.url)
+        self.assertTrue(Diagnosis.objects.filter(diagnosis_name="Seltene Entität").exists())
+
+    def test_non_lb_requires_tumor_content(self):
+        response = self.client.post(self.url, self._post_data(tumor_content=""))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Sample.objects.filter(internal_id="NGS-100").exists())
+        self.assertContains(response, "außer bei Liquid Biopsy erforderlich")
+
+    def test_liquid_biopsy_allows_empty_tumor_content(self):
+        response = self.client.post(
+            self.url, self._post_data(material_type="LB", tumor_content=""))
+        self.assertRedirects(response, reverse("frontend:home"))
+        sample = Sample.objects.get(internal_id="NGS-100")
+        self.assertEqual(sample.material_type, "LB")
+        self.assertIsNone(sample.tumor_content)
+
+    def test_tumor_content_out_of_range_rejected(self):
+        response = self.client.post(self.url, self._post_data(tumor_content="150"))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Sample.objects.filter(internal_id="NGS-100").exists())
+        self.assertContains(response, "zwischen 0 und 100")
+
+    def test_delete_unused_diagnosis(self):
+        diag = Diagnosis.objects.create(diagnosis_name="Temporär")
+        response = self.client.post(reverse("frontend:diagnosis_delete", args=[diag.pk]))
+        self.assertRedirects(response, self.url)
+        self.assertFalse(Diagnosis.objects.filter(pk=diag.pk).exists())
+
+    def test_delete_used_diagnosis_is_protected(self):
+        self.client.post(self.url, self._post_data())
+        used = Sample.objects.get(internal_id="NGS-100").diagnosis
+        response = self.client.post(reverse("frontend:diagnosis_delete", args=[used.pk]))
+        self.assertRedirects(response, self.url)
+        self.assertTrue(Diagnosis.objects.filter(pk=used.pk).exists())

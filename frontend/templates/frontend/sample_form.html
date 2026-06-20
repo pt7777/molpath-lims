@@ -1,0 +1,84 @@
+{% extends "frontend/base.html" %}
+{% load i18n ui %}
+
+{% block content %}
+{# Über {% translate ... as %}, weil _("…(%)") in Tag-Argumenten das % verdoppeln würde. #}
+{% translate "Tumorgehalt (%)" as lbl_tumor %}
+<div class="mb-6">
+    <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{% translate "Neue Probe erfassen" %}</h2>
+    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{% translate "Probendaten beim Eingang im Labor erfassen." %}</p>
+</div>
+
+<div class="max-w-3xl space-y-6">
+    {% card title=_("Probendaten") %}
+        <form method="post" class="space-y-4">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+                {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {% form_field label=_("Interne ID") name="internal_id" value=form.internal_id.value error=form.internal_id.errors.0 placeholder="z. B. NGS-DEMO-0182" required=True %}
+                {% form_field label=_("Probe-ID") name="hist_sample_id" value=form.hist_sample_id.value error=form.hist_sample_id.errors.0 required=True %}
+                {% form_field label=_("Nachname") name="patient_last_name" value=form.patient_last_name.value error=form.patient_last_name.errors.0 required=True %}
+                {% form_field label=_("Vorname") name="patient_first_name" value=form.patient_first_name.value error=form.patient_first_name.errors.0 required=True %}
+                {% form_field label=_("Geburtsdatum") name="patient_birth_date" type="date" value=form.patient_birth_date.value error=form.patient_birth_date.errors.0 required=True %}
+                {% form_field label=_("Diagnose") name="diagnosis" type="select" options=diagnosis_options value=form.diagnosis.value error=form.diagnosis.errors.0 required=True %}
+                {% form_field label=_("Material") name="material_type" type="select" options=material_options value=form.material_type.value error=form.material_type.errors.0 required=True %}
+                {% form_field label=_("Eingangsdatum") name="entry_date" type="date" value=form.entry_date.value error=form.entry_date.errors.0 required=True %}
+                {% form_field label=lbl_tumor name="tumor_content" type="number" value=form.tumor_content.value error=form.tumor_content.errors.0 help=_("Bei Liquid Biopsy leer lassen.") %}
+                {% form_field label=_("Block") name="block" value=form.block.value error=form.block.errors.0 %}
+                <div class="sm:col-span-2">
+                    {% form_field label=_("Wiederholer") name="is_repeat" type="checkbox" value=form.is_repeat.value error=form.is_repeat.errors.0 %}
+                </div>
+                <div class="sm:col-span-2">
+                    {% form_field label=_("Bemerkung") name="remark" type="textarea" value=form.remark.value error=form.remark.errors.0 placeholder=_("Optionale Notiz …") %}
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 pt-2">
+                <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Probe speichern" %}</button>
+                <a href="{% url 'frontend:home' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">{% translate "Abbrechen" %}</a>
+            </div>
+        </form>
+    {% endcard %}
+
+    <details class="group rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <summary class="flex cursor-pointer list-none items-center justify-between px-5 py-4 [&::-webkit-details-marker]:hidden">
+            <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">{% translate "Diagnosen verwalten" %}</h3>
+            <span class="text-slate-400 transition-transform group-open:rotate-180">
+                {% include "frontend/partials/_icon.html" with name="chevron-down" %}
+            </span>
+        </summary>
+        <div class="border-t border-slate-100 px-5 py-4 dark:border-slate-700">
+            {# Neue Diagnose anlegen #}
+            <form method="post" action="{% url 'frontend:diagnosis_create' %}" class="mb-4 flex items-end gap-2">
+                {% csrf_token %}
+                <div class="flex-1">
+                    {% form_field label=_("Neue Diagnose") name="diagnosis_name" placeholder=_("Name der Diagnose") %}
+                </div>
+                <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Hinzufügen" %}</button>
+            </form>
+
+            {% if diagnoses %}
+            <ul class="divide-y divide-slate-100 dark:divide-slate-700">
+                {% for d in diagnoses %}
+                <li class="flex items-center justify-between py-2">
+                    <span class="text-sm text-slate-700 dark:text-slate-300">{{ d.diagnosis_name }}</span>
+                    <form method="post" action="{% url 'frontend:diagnosis_delete' d.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950">{% translate "Löschen" %}</button>
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="py-4 text-center text-sm text-slate-400 dark:text-slate-500">{% translate "Noch keine Diagnosen." %}</p>
+            {% endif %}
+        </div>
+    </details>
+</div>
+{% endblock %}
