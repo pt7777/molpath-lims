@@ -241,7 +241,7 @@ class SampleQuerySet(models.QuerySet):
 class Sample(models.Model):
     class Material(models.TextChoices):
         FFPE = "FFPE", "FFPE-Gewebe"
-        LIQUID_BIOPSY = "LB", "Flüssigbiopsie"
+        LIQUID_BIOPSY = "LB", "Liquid Biopsy"
         FRESH = "FRESH", "Frischgewebe"
 
     sample_id = models.AutoField(primary_key=True)

@@ -15,7 +15,7 @@
     <section>
         <h3 class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">stat_card</h3>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {% stat_card label="Proben heute" value="24" hint="+6 ggü. gestern" icon="workflow" %}
+            {% stat_card label="Proben heute" value="24" hint="+6 ggü. gestern" icon="tube" %}
             {% stat_card label="Laufende NGS-Läufe" value="3" icon="devices" %}
             {% stat_card label="Reagenzien unter Minimum" value="5" hint="Nachbestellung prüfen" icon="devices" %}
             {% stat_card label="Offene Aufgaben" value="11" icon="home" %}
@@ -56,7 +56,7 @@
                 </tr>
                 <tr>
                     <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">LB-DEMO-0042</td>
-                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">Flüssigbiopsie</td>
+                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">Liquid Biopsy</td>
                     <td class="px-4 py-3 text-slate-700 dark:text-slate-300">18.06.2026</td>
                     <td class="px-4 py-3">{% status_badge "completed" %}</td>
                 </tr>
@@ -79,7 +79,7 @@
                 {% form_field label="Interne ID" name="internal_id" placeholder="z. B. NGS-DEMO-0182" required=True %}
                 {% form_field label="Material" name="material" type="select" options=material_options %}
                 {% form_field label="Eingangsdatum" name="entry_date" type="date" %}
-                {% form_field label="Tumorgehalt (%)" name="tumor_content" type="number" help="Bei Flüssigbiopsie leer lassen." %}
+                {% form_field label="Tumorgehalt (%)" name="tumor_content" type="number" help="Bei Liquid Biopsy leer lassen." %}
                 {% form_field label="Histo-ID" name="hist_id" value="H-DEMO-5512" error="Diese ID existiert bereits." %}
                 {% form_field label="Bemerkung" name="remark" type="textarea" placeholder="Optionale Notiz …" %}
                 <div class="sm:col-span-2">

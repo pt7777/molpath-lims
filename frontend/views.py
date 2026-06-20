@@ -61,7 +61,7 @@ def home(request):
         "page_title": _("Dashboard"),
         "active_section": "dashboard",
         "stat_cards": [
-            {"label": _("Proben gesamt"), "value": Sample.objects.count(), "icon": "workflow", "hint": ""},
+            {"label": _("Proben gesamt"), "value": Sample.objects.count(), "icon": "tube", "hint": ""},
             {"label": _("Proben im Workflow"), "value": in_workflow, "icon": "home", "hint": ""},
             {"label": _("Sequenzierläufe"), "value": SequencingRun.objects.count(), "icon": "devices", "hint": ""},
             {"label": _("Reagenzien unter Mindestbestand"), "value": low_reagents, "icon": "devices",
@@ -79,7 +79,7 @@ def components(request):
         "active_section": "components",
         "material_options": [
             {"value": "FFPE", "label": "FFPE-Gewebe"},
-            {"value": "LB", "label": "Flüssigbiopsie"},
+            {"value": "LB", "label": "Liquid Biopsy"},
             {"value": "FRESH", "label": "Frischgewebe"},
         ],
     }
