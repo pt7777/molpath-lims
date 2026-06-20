@@ -1,6 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
@@ -747,3 +748,53 @@ class DeviceWriteTests(TestCase):
         response = self.client.get(reverse("frontend:device_list"))
         self.assertContains(response, reverse("frontend:device_create"))
         self.assertContains(response, reverse("frontend:device_edit", args=["D1"]))
+
+
+class UserAreaTests(TestCase):
+    def setUp(self):
+        self.e1 = Employee.objects.create(
+            initials="AB", last_name="Beispiel", first_name="Anna", email="ab@x.de", active=True)
+        self.e2 = Employee.objects.create(
+            initials="CD", last_name="Demo", first_name="Carl", active=False)
+        self.diag = Diagnosis.objects.get(diagnosis_name="NSCLC")
+        self.pat = Patient.objects.create(
+            patient_id="P1", last_name="Mustermann", first_name="Erika", birth_date=date(1980, 1, 1))
+        sample = Sample.objects.create(
+            hist_sample_id="H-1", internal_id="NGS-7", entry_date=date(2026, 6, 1),
+            material_type="FFPE", tumor_content=Decimal("30"), patient=self.pat, diagnosis=self.diag)
+        Sectioning.objects.create(
+            sample=sample, step_date=date(2026, 6, 2), initials=self.e1, section_count=4)
+
+    def test_user_area_anonymous(self):
+        response = self.client.get(reverse("frontend:user_area"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Nicht angemeldet")
+        self.assertContains(response, reverse("frontend:employee_list"))
+
+    def test_user_area_authenticated_shows_profile_and_role(self):
+        User = get_user_model()
+        User.objects.create_superuser("chef", "chef@x.de", "pw12345!")
+        self.client.force_login(User.objects.get(username="chef"))
+        response = self.client.get(reverse("frontend:user_area"))
+        self.assertContains(response, "chef")            # Benutzername
+        self.assertContains(response, "Administrator")    # abgeleitete Rolle
+
+    def test_employee_list_and_status_filter(self):
+        response = self.client.get(reverse("frontend:employee_list"))
+        self.assertContains(response, "Beispiel")
+        self.assertContains(response, "Demo")
+        inactive = self.client.get(reverse("frontend:employee_list"), {"status": "inactive"})
+        self.assertContains(inactive, "Demo")
+        self.assertNotContains(inactive, "Beispiel")
+
+    def test_employee_search(self):
+        response = self.client.get(reverse("frontend:employee_list"), {"q": "Beispiel"})
+        self.assertContains(response, "Beispiel")
+        self.assertNotContains(response, "Demo")
+
+    def test_employee_detail_shows_activity(self):
+        response = self.client.get(reverse("frontend:employee_detail", args=["AB"]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Beispiel")
+        self.assertContains(response, "NGS-7")            # erfasster Arbeitsschritt
+        self.assertContains(response, reverse("frontend:sample_detail", args=[Sample.objects.get(internal_id="NGS-7").pk]))

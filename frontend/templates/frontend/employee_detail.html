@@ -1,0 +1,55 @@
+{% extends "frontend/base.html" %}
+{% load i18n ui %}
+
+{% block content %}
+<div class="mb-6">
+    <a href="{% url 'frontend:employee_list' %}" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← {% translate "Mitarbeiter" %}</a>
+    <div class="mt-2 flex flex-wrap items-center gap-3">
+        <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ employee.initials }}</h2>
+        {% if employee.active %}
+        <span class="inline-flex items-center rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-700 dark:bg-teal-950 dark:text-teal-300">{% translate "Aktiv" %}</span>
+        {% else %}
+        <span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-700 dark:text-slate-300">{% translate "Inaktiv" %}</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="space-y-6">
+    {% card %}
+        <dl class="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-3">
+            <div>
+                <dt class="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{% translate "Name" %}</dt>
+                <dd class="text-sm text-slate-800 dark:text-slate-100">{{ employee.last_name }}, {{ employee.first_name }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{% translate "Initialen" %}</dt>
+                <dd class="text-sm text-slate-800 dark:text-slate-100">{{ employee.initials }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{% translate "E-Mail" %}</dt>
+                <dd class="text-sm text-slate-800 dark:text-slate-100">{{ employee.email|default:"—" }}</dd>
+            </div>
+        </dl>
+    {% endcard %}
+
+    {% card title=_("Arbeitsschritte") %}
+        <p class="mb-3 text-sm text-slate-500 dark:text-slate-400">
+            <span class="text-2xl font-semibold text-slate-800 dark:text-slate-100">{{ step_count }}</span>
+            {% translate "Arbeitsschritte" %}
+        </p>
+        {% if steps %}
+        <ul class="divide-y divide-slate-100 text-sm dark:divide-slate-700">
+            {% for s in steps %}
+            <li class="flex flex-wrap items-center gap-2 py-2">
+                <a href="{% url 'frontend:sample_detail' s.sample.pk %}" class="font-medium text-brand hover:underline dark:text-sky-400">{{ s.sample.internal_id }}</a>
+                <span class="text-slate-600 dark:text-slate-300">{{ s.type_label }}</span>
+                <span class="ml-auto text-xs text-slate-400 dark:text-slate-500">{{ s.date|date:"d.m.Y" }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="py-2 text-sm text-slate-400 dark:text-slate-500">{% translate "Noch keine Arbeitsschritte erfasst." %}</p>
+        {% endif %}
+    {% endcard %}
+</div>
+{% endblock %}

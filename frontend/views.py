@@ -698,6 +698,88 @@ def device_edit(request, pk):
     return render(request, "frontend/device_form.html", context)
 
 
+def user_area(request):
+    """Nutzerbereich: eigenes Profil (angemeldeter Django-Benutzer) + Einstiege.
+
+    Profil/Rollen stammen vom Django-`request.user`; Mitarbeiter sind das
+    `Employee`-Modell. Für Dokumente/Kalender gibt es (noch) kein Modell.
+    """
+    user = request.user
+    roles = []
+    if user.is_authenticated:
+        if user.is_superuser:
+            roles.append(_("Administrator"))
+        elif user.is_staff:
+            roles.append(_("Mitarbeiter"))
+        roles += list(user.groups.values_list("name", flat=True))
+    context = {
+        "page_title": _("Nutzerbereich"),
+        "active_section": "user",
+        "auth_user": user if user.is_authenticated else None,
+        "roles": roles,
+        "employee_count": Employee.objects.count(),
+    }
+    return render(request, "frontend/user_area.html", context)
+
+
+def employee_list(request):
+    """Mitarbeiterliste mit Suche und Status-Filter (aktiv/inaktiv)."""
+    q = request.GET.get("q", "").strip()
+    status = request.GET.get("status", "")
+
+    employees = Employee.objects.all()
+    if q:
+        employees = employees.filter(
+            Q(initials__icontains=q)
+            | Q(last_name__icontains=q)
+            | Q(first_name__icontains=q)
+            | Q(email__icontains=q)
+        )
+    if status == "active":
+        employees = employees.filter(active=True)
+    elif status == "inactive":
+        employees = employees.filter(active=False)
+    employees = employees.order_by("last_name", "first_name", "initials")
+
+    page_obj, querystring, page_label = _paginate(request, employees)
+    context = {
+        "page_title": _("Mitarbeiter"),
+        "active_section": "user",
+        "page_obj": page_obj,
+        "querystring": querystring,
+        "page_label": page_label,
+        "q": q,
+        "status": status,
+        "status_options": [
+            {"value": "", "label": _("Alle")},
+            {"value": "active", "label": _("Aktiv")},
+            {"value": "inactive", "label": _("Inaktiv")},
+        ],
+        "has_filters": bool(q or status),
+    }
+    return render(request, "frontend/employee_list.html", context)
+
+
+def employee_detail(request, pk):
+    """Mitarbeiter-Detail: Stammdaten + erfasste Arbeitsschritte (echte Aktivität)."""
+    employee = get_object_or_404(Employee, pk=pk)
+    base = ProcessStep.objects.filter(initials=employee)
+    recent = base.select_related("sample").order_by("-step_date", "-pk")[:8]
+    steps = [{
+        "sample": s.sample,
+        "type_label": s.get_step_type_display(),
+        "date": s.step_date,
+    } for s in recent]
+    context = {
+        "page_title": _("Mitarbeiter %(initials)s") % {"initials": employee.initials},
+        "active_section": "user",
+        "employee": employee,
+        "step_count": base.count(),
+        "steps": steps,
+    }
+    return render(request, "frontend/employee_detail.html", context)
+
+
 def sample_create(request):
     """Probeneingang: Formular zum Erfassen einer neuen Probe (Patient als Freitext)."""
     if request.method == "POST":

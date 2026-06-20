@@ -1,0 +1,76 @@
+{% extends "frontend/base.html" %}
+{% load i18n ui %}
+
+{% block content %}
+<div class="mb-6">
+    <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{% translate "Nutzerbereich" %}</h2>
+</div>
+
+<div class="space-y-6">
+    {# Eigenes Profil (angemeldeter Django-Benutzer) #}
+    {% card title=_("Mein Profil") %}
+        {% if auth_user %}
+        <dl class="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-3">
+            <div>
+                <dt class="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{% translate "Benutzername" %}</dt>
+                <dd class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ auth_user.get_username }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{% translate "Name" %}</dt>
+                <dd class="text-sm text-slate-800 dark:text-slate-100">{{ auth_user.get_full_name|default:"—" }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{% translate "E-Mail" %}</dt>
+                <dd class="text-sm text-slate-800 dark:text-slate-100">{{ auth_user.email|default:"—" }}</dd>
+            </div>
+        </dl>
+        <div class="mt-4 border-t border-slate-100 pt-3 dark:border-slate-700">
+            <dt class="mb-1 text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{% translate "Rollen" %}</dt>
+            {% if roles %}
+            <div class="flex flex-wrap gap-1.5">
+                {% for role in roles %}
+                <span class="inline-flex items-center rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-950 dark:text-sky-300">{{ role }}</span>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-sm text-slate-400 dark:text-slate-500">{% translate "Keine Rollen zugewiesen." %}</p>
+            {% endif %}
+        </div>
+        <div class="mt-4">
+            <a href="/admin/" class="text-sm font-medium text-brand hover:underline dark:text-sky-400">{% translate "Admin-Bereich" %}</a>
+        </div>
+        {% else %}
+        <p class="text-sm text-slate-500 dark:text-slate-400">{% translate "Nicht angemeldet" %}</p>
+        <a href="/admin/login/" class="mt-2 inline-block text-sm font-medium text-brand hover:underline dark:text-sky-400">{% translate "Anmelden" %}</a>
+        {% endif %}
+    {% endcard %}
+
+    {# Einstiege #}
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <a href="{% url 'frontend:employee_list' %}" class="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-brand dark:border-slate-700 dark:bg-slate-800 dark:hover:border-brand">
+            <div class="flex items-center gap-3">
+                <span class="text-brand dark:text-sky-400">{% include "frontend/partials/_icon.html" with name="users" %}</span>
+                <p class="text-base font-semibold text-slate-900 dark:text-slate-100">{% translate "Mitarbeiter" %}</p>
+            </div>
+            <p class="mt-3 text-sm text-slate-500 dark:text-slate-400">
+                <span class="text-2xl font-semibold text-brand dark:text-sky-400">{{ employee_count }}</span>
+                {% translate "Mitarbeiter" %}
+            </p>
+        </a>
+
+        <div class="flex h-full flex-col rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-5 dark:border-slate-700 dark:bg-slate-900/30">
+            <div class="flex items-center justify-between">
+                <p class="text-base font-semibold text-slate-400 dark:text-slate-500">{% translate "Dokumente" %}</p>
+                <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:bg-slate-700 dark:text-slate-400">{% translate "bald" %}</span>
+            </div>
+        </div>
+
+        <div class="flex h-full flex-col rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-5 dark:border-slate-700 dark:bg-slate-900/30">
+            <div class="flex items-center justify-between">
+                <p class="text-base font-semibold text-slate-400 dark:text-slate-500">{% translate "Kalender" %}</p>
+                <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:bg-slate-700 dark:text-slate-400">{% translate "bald" %}</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

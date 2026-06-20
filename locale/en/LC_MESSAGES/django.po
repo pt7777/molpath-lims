@@ -651,3 +651,51 @@ msgstr "Device %(name)s has been created."
 
 msgid "Gerät %(name)s wurde aktualisiert."
 msgstr "Device %(name)s has been updated."
+
+msgid "Mein Profil"
+msgstr "My profile"
+
+msgid "Mitarbeiter"
+msgstr "Staff"
+
+msgid "Dokumente"
+msgstr "Documents"
+
+msgid "Kalender"
+msgstr "Calendar"
+
+msgid "Rollen"
+msgstr "Roles"
+
+msgid "Administrator"
+msgstr "Administrator"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "E-Mail"
+msgstr "Email"
+
+msgid "Initialen"
+msgstr "Initials"
+
+msgid "Aktiv"
+msgstr "Active"
+
+msgid "Inaktiv"
+msgstr "Inactive"
+
+msgid "Benutzername"
+msgstr "Username"
+
+msgid "Keine Rollen zugewiesen."
+msgstr "No roles assigned."
+
+msgid "Initialen, Name oder E-Mail"
+msgstr "Initials, name or email"
+
+msgid "Keine Mitarbeiter gefunden."
+msgstr "No staff found."
+
+msgid "Mitarbeiter %(initials)s"
+msgstr "Staff member %(initials)s"
