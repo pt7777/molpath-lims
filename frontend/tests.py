@@ -240,6 +240,22 @@ class SampleDetailTests(TestCase):
         # in_progress: Badge zeigt den Stufennamen (wie im Dashboard), nicht "Eingegangen"
         self.assertNotContains(response, "Eingegangen")
 
+    def test_detail_pipeline_is_monotonic_despite_gaps(self):
+        # Schnitte + Sequenzierbeladung erfasst, Isolierung/Bibliik fehlen:
+        # die Pipeline darf keine spätere Stufe als erledigt zeigen, während
+        # eine frühere noch "Aktuell"/"Ausstehend" ist (gemeldeter Widerspruch).
+        Sectioning.objects.create(
+            sample=self.sample, step_date=date(2026, 6, 2), initials=self.emp, section_count=4)
+        ProcessStep.objects.create(
+            sample=self.sample, step_type=ProcessStep.StepType.SEQUENCING_LOADING,
+            nucleic_acid_type=ProcessStep.NucleicAcid.DNA,
+            step_date=date(2026, 6, 5), initials=self.emp)
+        response = self.client.get(self._url())
+        self.assertContains(response, "Abgeschlossen")   # Status-Badge
+        # Bis zur weitesten Stufe alles erledigt -> kein Widerspruch in der Pipeline.
+        self.assertNotContains(response, "Aktuell")
+        self.assertNotContains(response, "Ausstehend")
+
     def test_detail_404_for_unknown_sample(self):
         response = self.client.get(reverse("frontend:sample_detail", args=[999999]))
         self.assertEqual(response.status_code, 404)

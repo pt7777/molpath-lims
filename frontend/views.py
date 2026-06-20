@@ -180,13 +180,17 @@ def sample_detail(request, pk):
     steps = list(sample.process_steps.all())  # vorsortiert inkl. Actor/Subtyp/Reagenzien
     code, label = _derive_status(sample)
 
-    # Pipeline der vier Stufen: erledigt / aktuell (nächste offene) / ausstehend.
+    # Pipeline der vier Stufen als monotone Kette: bis einschließlich der
+    # weitesten erreichten Stufe gilt alles als erledigt, die nächste offene als
+    # aktuell, der Rest als ausstehend. So bleibt die Anzeige widerspruchsfrei
+    # (und mit dem Status-Badge konsistent), auch wenn eine Zwischenstufe nicht
+    # erfasst wurde.
     present = {s.step_type for s in steps}
-    stages = [{"label": _(dict(ProcessStep.StepType.choices)[st]), "done": st in present}
-              for st in _STAGE_ORDER]
-    first_pending = next((i for i, s in enumerate(stages) if not s["done"]), None)
-    for i, s in enumerate(stages):
-        s["state"] = "done" if s["done"] else ("current" if i == first_pending else "pending")
+    reached = max((i for i, st in enumerate(_STAGE_ORDER) if st in present), default=-1)
+    stages = []
+    for i, st in enumerate(_STAGE_ORDER):
+        state = "done" if i <= reached else ("current" if i == reached + 1 else "pending")
+        stages.append({"label": _(dict(ProcessStep.StepType.choices)[st]), "state": state})
 
     steps_data = [{
         "type_label": s.get_step_type_display(),

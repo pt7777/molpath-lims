@@ -28,8 +28,8 @@ if not settings.DEBUG:
     sys.exit("Abbruch: Seed nur bei DEBUG=True erlaubt (keine Produktivdaten anlegen).")
 
 from labor.models import (  # noqa: E402
-    Device, Diagnosis, Employee, Isolation, Patient, ProcessStep, Reagent,
-    Sample, Sectioning, SequencingRun,
+    Device, Diagnosis, Employee, Isolation, LibraryPrep, Patient, ProcessStep,
+    Reagent, Sample, Sectioning, SequencingLoading, SequencingRun,
 )
 
 
@@ -54,7 +54,7 @@ def run():
 
     device, _ = Device.objects.get_or_create(
         inventory_number="DEMO-DEV-1", defaults=dict(device_name="NextSeq 550"))
-    SequencingRun.objects.get_or_create(
+    run, _ = SequencingRun.objects.get_or_create(
         run_id="DEMO-RUN-1", defaults=dict(run_date=date(2026, 6, 18), device=device))
 
     samples = [
@@ -72,17 +72,30 @@ def run():
         )
         if sample.process_steps.exists():
             continue
+        # Stufen werden als zusammenhängende Kette angelegt: eine abgeschlossene
+        # Probe durchläuft alle vier Schritte (kein Überspringen von Stufen).
         if stage in ("sectioning", "isolation", "completed"):
             Sectioning.objects.create(sample=sample, step_date=entry, initials=emp, section_count=4)
-        if stage in ("isolation",):
+        if stage in ("isolation", "completed"):
             Isolation.objects.create(
                 sample=sample, step_date=entry, initials=emp,
                 nucleic_acid_type=ProcessStep.NucleicAcid.DNA,
                 concentration=Decimal("18.50"), negative_control_ltb=True)
         if stage == "completed":
-            ProcessStep.objects.create(
-                sample=sample, step_type=ProcessStep.StepType.SEQUENCING_LOADING,
-                nucleic_acid_type=ProcessStep.NucleicAcid.DNA, step_date=entry, initials=emp)
+            LibraryPrep.objects.create(
+                sample=sample, step_date=entry, initials=emp,
+                nucleic_acid_type=ProcessStep.NucleicAcid.DNA, run=run,
+                index_i7="BC N701", index_i5="BC S502",
+                conc_quantus=Decimal("12.30"), conc_tapestation=Decimal("11.80"),
+                fragment_length_bp=320, dna_volume_ul=Decimal("8.00"),
+                h2o_volume_ul=Decimal("12.00"), input_ng=Decimal("100.00"))
+            SequencingLoading.objects.create(
+                sample=sample, step_date=entry, initials=emp,
+                nucleic_acid_type=ProcessStep.NucleicAcid.DNA,
+                measured_conc_qubit=Decimal("10.50"), dilution_factor=Decimal("2.00"),
+                sample_conc=Decimal("5.25"), estimated_library_size_bp=350,
+                molarity_nm=Decimal("4.00"), final_4nm=Decimal("4.00"),
+                library_ul=Decimal("10.00"), reads=5000000)
 
     print("Demo-Daten angelegt/aktualisiert:")
     print(f"  Proben:        {Sample.objects.count()}")
