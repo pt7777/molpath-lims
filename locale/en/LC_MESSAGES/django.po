@@ -105,3 +105,51 @@ msgstr "Failed"
 
 msgid "Pausiert"
 msgstr "On hold"
+
+msgid "Überblick über Proben, Läufe und Bestände."
+msgstr "Overview of samples, runs and stock."
+
+msgid "Proben gesamt"
+msgstr "Total samples"
+
+msgid "Sequenzierläufe"
+msgstr "Sequencing runs"
+
+msgid "Nachbestellung prüfen"
+msgstr "Check reordering"
+
+msgid "Letzte Proben"
+msgstr "Recent samples"
+
+msgid "Interne ID"
+msgstr "Internal ID"
+
+msgid "Patient"
+msgstr "Patient"
+
+msgid "Material"
+msgstr "Material"
+
+msgid "Eingang"
+msgstr "Entry"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Noch keine Proben erfasst."
+msgstr "No samples recorded yet."
+
+msgid "Keine Mitteilungen vorhanden."
+msgstr "No announcements."
+
+msgid "Schnitte"
+msgstr "Sectioning"
+
+msgid "Isolierung"
+msgstr "Isolation"
+
+msgid "Bibliotheksvorbereitung"
+msgstr "Library prep"
+
+msgid "Sequenzierbeladung"
+msgstr "Sequencing loading"
