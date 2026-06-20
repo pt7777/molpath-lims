@@ -14,8 +14,8 @@ from labor.models import (
 )
 
 from .forms import (
-    IsolationForm, LibraryPrepForm, ReagentForm, SampleForm, SectioningForm,
-    SequencingLoadingForm, StockAdjustForm,
+    DeviceForm, IsolationForm, LibraryPrepForm, ReagentForm, SampleForm,
+    SectioningForm, SequencingLoadingForm, StockAdjustForm,
 )
 
 # Reihenfolge der Workflow-Stufen (für die Bestimmung der weitesten erreichten Stufe).
@@ -661,6 +661,41 @@ def reagent_adjust_stock(request, pk):
         ],
     }
     return render(request, "frontend/reagent_stock_form.html", context)
+
+
+def device_create(request):
+    """Legt ein neues Gerät an (Bestandsverwaltung)."""
+    form = DeviceForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        device = form.save()
+        messages.success(request, _("Gerät %(name)s wurde angelegt.") % {"name": device.device_name})
+        return redirect("frontend:device_list")
+    context = {
+        "page_title": _("Neues Gerät"),
+        "active_section": "inventory",
+        "form": form,
+        "is_edit": False,
+    }
+    return render(request, "frontend/device_form.html", context)
+
+
+def device_edit(request, pk):
+    """Bearbeitet ein Gerät; die Inventarnummer (PK) bleibt unveränderlich."""
+    device = get_object_or_404(Device, pk=pk)
+    form = DeviceForm(request.POST or None, instance=device)
+    form.fields["inventory_number"].disabled = True
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, _("Gerät %(name)s wurde aktualisiert.") % {"name": device.device_name})
+        return redirect("frontend:device_list")
+    context = {
+        "page_title": _("Gerät bearbeiten"),
+        "active_section": "inventory",
+        "form": form,
+        "is_edit": True,
+        "device": device,
+    }
+    return render(request, "frontend/device_form.html", context)
 
 
 def sample_create(request):

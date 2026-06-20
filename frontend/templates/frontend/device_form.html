@@ -1,0 +1,45 @@
+{% extends "frontend/base.html" %}
+{% load i18n ui %}
+
+{% block content %}
+<div class="mb-6">
+    <a href="{% url 'frontend:device_list' %}" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← {% translate "Geräte" %}</a>
+    <h2 class="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
+        {% if is_edit %}{% translate "Gerät bearbeiten" %}{% else %}{% translate "Neues Gerät" %}{% endif %}
+    </h2>
+</div>
+
+<div class="max-w-3xl space-y-6">
+    {% card title=_("Gerätedaten") %}
+        <form method="post" class="space-y-4">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+                {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {% if is_edit %}
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">{% translate "Inventarnummer" %}</label>
+                    <p class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-400">{{ device.inventory_number }}</p>
+                </div>
+                {% else %}
+                {% form_field label=_("Inventarnummer") name="inventory_number" value=form.inventory_number.value error=form.inventory_number.errors.0 required=True %}
+                {% endif %}
+                {% form_field label=_("Bezeichnung") name="device_name" value=form.device_name.value error=form.device_name.errors.0 required=True %}
+                {% form_field label=_("Hersteller") name="manufacturer" value=form.manufacturer.value error=form.manufacturer.errors.0 %}
+                {% form_field label=_("Standort") name="location" value=form.location.value error=form.location.errors.0 %}
+                {% form_field label=_("Anschaffungsdatum") name="purchase_date" type="date" value=form.purchase_date.value error=form.purchase_date.errors.0 %}
+            </div>
+
+            <div class="flex items-center gap-3 pt-2">
+                <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Speichern" %}</button>
+                <a href="{% url 'frontend:device_list' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">{% translate "Abbrechen" %}</a>
+            </div>
+        </form>
+    {% endcard %}
+</div>
+{% endblock %}

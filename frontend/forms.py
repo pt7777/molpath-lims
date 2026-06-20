@@ -15,7 +15,7 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
 from labor.models import (
-    Isolation, LibraryPrep, Patient, Reagent, Sample, Sectioning,
+    Device, Isolation, LibraryPrep, Patient, Reagent, Sample, Sectioning,
     SequencingLoading,
 )
 
@@ -174,6 +174,25 @@ class StockAdjustForm(forms.Form):
     """Bestand eines Reagenzes per Zu-/Abgang anpassen (Menge > 0)."""
     direction = forms.ChoiceField(choices=[("in", _("Zugang")), ("out", _("Abgang"))])
     quantity = forms.IntegerField(min_value=1, label=_("Menge"))
+
+
+class DeviceForm(forms.ModelForm):
+    """Anlegen/Bearbeiten eines Geräts (Bestandsverwaltung).
+
+    `inventory_number` (Primärschlüssel) wird beim Bearbeiten in der View per
+    `disabled` festgesetzt und beim Anlegen auf Eindeutigkeit geprüft (sonst
+    würde ein doppelter PK den vorhandenen Datensatz überschreiben).
+    """
+    class Meta:
+        model = Device
+        fields = ["inventory_number", "device_name", "manufacturer", "location",
+                  "purchase_date"]
+
+    def clean_inventory_number(self):
+        value = self.cleaned_data["inventory_number"]
+        if self.instance._state.adding and Device.objects.filter(pk=value).exists():
+            raise forms.ValidationError(_("Diese Inventarnummer ist bereits vergeben."))
+        return value
 
 
 class SequencingLoadingForm(forms.ModelForm):

@@ -712,3 +712,38 @@ class ReagentWriteTests(TestCase):
         self.assertContains(response, reverse("frontend:reagent_create"))
         self.assertContains(response, reverse("frontend:reagent_edit", args=["R1"]))
         self.assertContains(response, reverse("frontend:reagent_adjust_stock", args=["R1"]))
+
+
+class DeviceWriteTests(TestCase):
+    def setUp(self):
+        self.device = Device.objects.create(
+            inventory_number="D1", device_name="NextSeq 550",
+            manufacturer="Illumina", location="Labor 1")
+
+    def test_create_device(self):
+        response = self.client.post(reverse("frontend:device_create"), {
+            "inventory_number": "D2", "device_name": "Qubit 4",
+            "manufacturer": "Thermo", "location": "Labor 2"})
+        self.assertRedirects(response, reverse("frontend:device_list"))
+        self.assertTrue(Device.objects.filter(pk="D2", device_name="Qubit 4").exists())
+
+    def test_create_rejects_duplicate_inventory_number(self):
+        response = self.client.post(reverse("frontend:device_create"), {
+            "inventory_number": "D1", "device_name": "Überschrieben"})
+        self.assertEqual(response.status_code, 200)
+        self.device.refresh_from_db()
+        self.assertEqual(self.device.device_name, "NextSeq 550")
+        self.assertEqual(Device.objects.count(), 1)
+
+    def test_edit_keeps_primary_key(self):
+        response = self.client.post(reverse("frontend:device_edit", args=["D1"]), {
+            "inventory_number": "HACKED", "device_name": "NextSeq 2000",
+            "manufacturer": "Illumina", "location": "Labor 1"})
+        self.assertRedirects(response, reverse("frontend:device_list"))
+        self.assertFalse(Device.objects.filter(pk="HACKED").exists())
+        self.assertEqual(Device.objects.get(pk="D1").device_name, "NextSeq 2000")
+
+    def test_list_has_write_actions(self):
+        response = self.client.get(reverse("frontend:device_list"))
+        self.assertContains(response, reverse("frontend:device_create"))
+        self.assertContains(response, reverse("frontend:device_edit", args=["D1"]))

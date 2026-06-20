@@ -633,3 +633,21 @@ msgstr "Reagent %(name)s has been updated."
 
 msgid "Bestand von %(name)s wurde angepasst."
 msgstr "Stock of %(name)s has been adjusted."
+
+msgid "Neues Gerät"
+msgstr "New device"
+
+msgid "Gerät bearbeiten"
+msgstr "Edit device"
+
+msgid "Gerätedaten"
+msgstr "Device data"
+
+msgid "Diese Inventarnummer ist bereits vergeben."
+msgstr "This inventory number is already in use."
+
+msgid "Gerät %(name)s wurde angelegt."
+msgstr "Device %(name)s has been created."
+
+msgid "Gerät %(name)s wurde aktualisiert."
+msgstr "Device %(name)s has been updated."
