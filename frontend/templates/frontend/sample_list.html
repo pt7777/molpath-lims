@@ -1,0 +1,79 @@
+{% extends "frontend/base.html" %}
+{% load i18n ui %}
+
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div>
+        <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{% translate "Probenübersicht" %}</h2>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ paginator.count }} {% translate "Proben" %}</p>
+    </div>
+    <a href="{% url 'frontend:sample_create' %}" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Neue Probe" %}</a>
+</div>
+
+{# Filter (GET, kein JavaScript) #}
+{% card %}
+    <form method="get" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {% form_field label=_("Suche") name="q" type="search" value=q placeholder=_("Interne ID, Probe-ID oder Patient") %}
+        {% form_field label=_("Material") name="material" type="select" options=material_options value=material %}
+        {% form_field label=_("Status") name="status" type="select" options=status_options value=status %}
+        <div class="flex items-end gap-2">
+            <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Filtern" %}</button>
+            {% if has_filters %}
+            <a href="{% url 'frontend:sample_list' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">{% translate "Zurücksetzen" %}</a>
+            {% endif %}
+        </div>
+    </form>
+{% endcard %}
+
+<div class="mt-6">
+    {% if sample_rows %}
+    {% table %}
+    <thead class="bg-slate-50 dark:bg-slate-900/40">
+        <tr>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Interne ID" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Probe-ID" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Patient" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Material" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Diagnose" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Eingang" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Status" %}</th>
+        </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+        {% for row in sample_rows %}
+        <tr>
+            <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ row.sample.internal_id }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.sample.hist_sample_id }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.sample.patient }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.sample.get_material_type_display }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.sample.diagnosis.diagnosis_name }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.sample.entry_date|date:"d.m.Y" }}</td>
+            <td class="px-4 py-3">{% status_badge row.status label=row.status_label %}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+    {% endtable %}
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="mt-4 flex items-center justify-between">
+        <span class="text-sm text-slate-500 dark:text-slate-400">{{ page_label }}</span>
+        <div class="flex gap-2">
+            {% if page_obj.has_previous %}
+            <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}"
+               class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">{% translate "Zurück" %}</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+            <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}"
+               class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">{% translate "Weiter" %}</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="rounded-xl border border-dashed border-slate-200 py-12 text-center dark:border-slate-700">
+        <p class="text-sm text-slate-400 dark:text-slate-500">{% translate "Keine Proben gefunden." %}</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

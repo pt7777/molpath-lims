@@ -130,3 +130,71 @@ class SampleIntakeTests(TestCase):
         response = self.client.post(reverse("frontend:diagnosis_delete", args=[used.pk]))
         self.assertRedirects(response, self.url)
         self.assertTrue(Diagnosis.objects.filter(pk=used.pk).exists())
+
+
+class SampleListTests(TestCase):
+    def setUp(self):
+        self.url = reverse("frontend:sample_list")
+        self.emp = Employee.objects.create(initials="AB", last_name="Beispiel", first_name="Anna")
+        self.diag = Diagnosis.objects.get(diagnosis_name="NSCLC")
+        self.pat = Patient.objects.create(
+            patient_id="P1", last_name="Mustermann", first_name="Erika", birth_date=date(1980, 1, 1))
+        self.pat2 = Patient.objects.create(
+            patient_id="P2", last_name="Normalverbraucher", first_name="Otto", birth_date=date(1975, 5, 5))
+
+        # received (keine Schritte), FFPE
+        Sample.objects.create(
+            hist_sample_id="H-1", internal_id="NGS-1", entry_date=date(2026, 6, 1),
+            material_type="FFPE", tumor_content=Decimal("30"), patient=self.pat, diagnosis=self.diag)
+        # in_progress (Schnitte), LB
+        prog = Sample.objects.create(
+            hist_sample_id="H-2", internal_id="NGS-2", entry_date=date(2026, 6, 2),
+            material_type="LB", patient=self.pat2, diagnosis=self.diag)
+        Sectioning.objects.create(sample=prog, step_date=date(2026, 6, 3), initials=self.emp, section_count=3)
+        # completed (Sequenzierbeladung), FFPE
+        done = Sample.objects.create(
+            hist_sample_id="H-3", internal_id="NGS-3", entry_date=date(2026, 6, 3),
+            material_type="FFPE", tumor_content=Decimal("50"), patient=self.pat, diagnosis=self.diag)
+        ProcessStep.objects.create(
+            sample=done, step_type=ProcessStep.StepType.SEQUENCING_LOADING,
+            nucleic_acid_type=ProcessStep.NucleicAcid.DNA, step_date=date(2026, 6, 5), initials=self.emp)
+
+    def test_list_shows_all_samples(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        for iid in ("NGS-1", "NGS-2", "NGS-3"):
+            self.assertContains(response, iid)
+
+    def test_filter_by_material(self):
+        response = self.client.get(self.url, {"material": "LB"})
+        self.assertContains(response, "NGS-2")
+        self.assertNotContains(response, "NGS-1")
+        self.assertNotContains(response, "NGS-3")
+
+    def test_filter_status_received(self):
+        response = self.client.get(self.url, {"status": "received"})
+        self.assertContains(response, "NGS-1")
+        self.assertNotContains(response, "NGS-2")
+        self.assertNotContains(response, "NGS-3")
+
+    def test_filter_status_in_progress(self):
+        response = self.client.get(self.url, {"status": "in_progress"})
+        self.assertContains(response, "NGS-2")
+        self.assertNotContains(response, "NGS-1")
+        self.assertNotContains(response, "NGS-3")
+
+    def test_filter_status_completed(self):
+        response = self.client.get(self.url, {"status": "completed"})
+        self.assertContains(response, "NGS-3")
+        self.assertNotContains(response, "NGS-1")
+        self.assertNotContains(response, "NGS-2")
+
+    def test_search_by_patient_name(self):
+        response = self.client.get(self.url, {"q": "Normalverbraucher"})
+        self.assertContains(response, "NGS-2")
+        self.assertNotContains(response, "NGS-1")
+        self.assertNotContains(response, "NGS-3")
+
+    def test_empty_state(self):
+        response = self.client.get(self.url, {"q": "GIBTESNICHT"})
+        self.assertContains(response, "Keine Proben gefunden")

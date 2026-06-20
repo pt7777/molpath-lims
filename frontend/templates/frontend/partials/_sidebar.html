@@ -9,12 +9,15 @@
         <p class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">{% translate "Navigation" %}</p>
         {% translate "Dashboard" as lbl_dashboard %}
         {% translate "Probeneingang" as lbl_intake %}
+        {% translate "Probenübersicht" as lbl_samples %}
         {% translate "Laborworkflow" as lbl_workflow %}
         {% translate "Geräte & Reagenzien" as lbl_inventory %}
         {% translate "Nutzerbereich" as lbl_user %}
         {% url 'frontend:sample_create' as url_intake %}
+        {% url 'frontend:sample_list' as url_samples %}
         {% include "frontend/partials/_nav_item.html" with label=lbl_dashboard section="dashboard" icon="home" url="/" %}
         {% include "frontend/partials/_nav_item.html" with label=lbl_intake section="intake" icon="tube" url=url_intake %}
+        {% include "frontend/partials/_nav_item.html" with label=lbl_samples section="samples" icon="list" url=url_samples %}
         {% include "frontend/partials/_nav_item.html" with label=lbl_workflow section="workflow" icon="workflow" url="#" soon=True %}
         {% include "frontend/partials/_nav_item.html" with label=lbl_inventory section="inventory" icon="devices" url="#" soon=True %}
         {% include "frontend/partials/_nav_item.html" with label=lbl_user section="user" icon="users" url="#" soon=True %}

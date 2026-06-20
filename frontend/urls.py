@@ -6,6 +6,7 @@ app_name = "frontend"
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("proben/", views.sample_list, name="sample_list"),
     path("proben/neu/", views.sample_create, name="sample_create"),
     path("diagnosen/neu/", views.diagnosis_create, name="diagnosis_create"),
     path("diagnosen/<int:pk>/loeschen/", views.diagnosis_delete, name="diagnosis_delete"),

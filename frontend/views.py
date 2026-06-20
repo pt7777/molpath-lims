@@ -1,5 +1,6 @@
 from django.contrib import messages
-from django.db.models import F, ProtectedError
+from django.core.paginator import Paginator
+from django.db.models import F, ProtectedError, Q
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -74,6 +75,74 @@ def home(request):
         "sample_rows": sample_rows,
     }
     return render(request, "frontend/home.html", context)
+
+
+def sample_list(request):
+    """Probenübersicht mit Suche und Filtern (Material, Status), serverseitig paginiert."""
+    q = request.GET.get("q", "").strip()
+    material = request.GET.get("material", "")
+    status = request.GET.get("status", "")
+
+    samples = (
+        Sample.objects
+        .select_related("patient", "diagnosis")
+        .prefetch_related("process_steps")
+    )
+    if q:
+        samples = samples.filter(
+            Q(internal_id__icontains=q)
+            | Q(hist_sample_id__icontains=q)
+            | Q(patient__last_name__icontains=q)
+            | Q(patient__first_name__icontains=q)
+        )
+    if material:
+        samples = samples.filter(material_type=material)
+
+    seq = ProcessStep.StepType.SEQUENCING_LOADING
+    if status == "received":
+        samples = samples.filter(process_steps__isnull=True)
+    elif status == "completed":
+        samples = samples.filter(process_steps__step_type=seq)
+    elif status == "in_progress":
+        samples = samples.filter(process_steps__isnull=False).exclude(process_steps__step_type=seq)
+
+    samples = samples.order_by("-entry_date", "-sample_id").distinct()
+
+    paginator = Paginator(samples, 20)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    sample_rows = []
+    for sample in page_obj:
+        code, label = _derive_status(sample)
+        sample_rows.append({"sample": sample, "status": code, "status_label": label})
+
+    # Aktuelle Filter für die Seitenlinks erhalten (ohne page-Parameter).
+    params = request.GET.copy()
+    params.pop("page", None)
+
+    context = {
+        "page_title": _("Probenübersicht"),
+        "active_section": "samples",
+        "sample_rows": sample_rows,
+        "page_obj": page_obj,
+        "paginator": paginator,
+        "querystring": params.urlencode(),
+        "page_label": _("Seite %(current)s von %(total)s")
+        % {"current": page_obj.number, "total": paginator.num_pages},
+        "q": q,
+        "material": material,
+        "status": status,
+        "has_filters": bool(q or material or status),
+        "material_options": [{"value": "", "label": _("Alle")}]
+        + [{"value": code, "label": label} for code, label in Sample.Material.choices],
+        "status_options": [
+            {"value": "", "label": _("Alle")},
+            {"value": "received", "label": _("Eingegangen")},
+            {"value": "in_progress", "label": _("In Bearbeitung")},
+            {"value": "completed", "label": _("Abgeschlossen")},
+        ],
+    }
+    return render(request, "frontend/sample_list.html", context)
 
 
 def sample_create(request):

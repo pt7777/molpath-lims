@@ -250,5 +250,41 @@ msgstr "Tumor content is required except for liquid biopsy."
 msgid "Tumorgehalt muss zwischen 0 und 100 liegen."
 msgstr "Tumor content must be between 0 and 100."
 
+msgid "Probenübersicht"
+msgstr "Sample overview"
+
+msgid "Proben"
+msgstr "Samples"
+
+msgid "Neue Probe"
+msgstr "New sample"
+
+msgid "Suche"
+msgstr "Search"
+
+msgid "Interne ID, Probe-ID oder Patient"
+msgstr "Internal ID, sample ID or patient"
+
+msgid "Alle"
+msgstr "All"
+
+msgid "Filtern"
+msgstr "Filter"
+
+msgid "Zurücksetzen"
+msgstr "Reset"
+
+msgid "Keine Proben gefunden."
+msgstr "No samples found."
+
+msgid "Zurück"
+msgstr "Previous"
+
+msgid "Weiter"
+msgstr "Next"
+
+msgid "Seite %(current)s von %(total)s"
+msgstr "Page %(current)s of %(total)s"
+
 msgid "Probe %(id)s wurde erfasst."
 msgstr "Sample %(id)s has been recorded."
