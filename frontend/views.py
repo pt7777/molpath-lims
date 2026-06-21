@@ -544,6 +544,7 @@ def library_prep_create(request, pk):
             "input_ng": request.POST.get("calc_input_ng", "").strip(),
             "target_volume": request.POST.get("calc_target_volume", "").strip(),
         }
+        usage_rows = _reagent_usage_rows(request.POST)
         if request.POST.get("action") == "calc":
             # Volumen-Rechner (No-JS): Server-Roundtrip, der die Felder vorbefüllt,
             # ohne zu speichern. Bewusst ungebundenes Formular -> keine
@@ -561,15 +562,23 @@ def library_prep_create(request, pk):
             form = LibraryPrepForm(initial=initial)
         else:
             form = LibraryPrepForm(request.POST)
-            if form.is_valid():
-                step = form.save(commit=False)
-                step.sample = sample
-                step.save()
+            usages, usage_error = _collect_reagent_usages(request.POST)
+            if form.is_valid() and not usage_error:
+                with transaction.atomic():
+                    step = form.save(commit=False)
+                    step.sample = sample
+                    step.save()
+                    for lot, qty, unit in usages:
+                        UsesReagent.objects.create(
+                            process_step=step, lot=lot, quantity_used=qty, unit=unit)
                 messages.success(
                     request, _("Bibliotheksvorbereitung für %(id)s wurde erfasst.") % {"id": sample.internal_id})
                 return redirect("frontend:station_library_prep")
+            if usage_error:
+                messages.error(request, usage_error)
     else:
         form = LibraryPrepForm(initial={"step_date": timezone.localdate()})
+        usage_rows = _reagent_usage_rows()
 
     runs = SequencingRun.objects.order_by("-run_date", "run_id")
     context = {
@@ -580,6 +589,8 @@ def library_prep_create(request, pk):
         "calc": calc,
         "employee_options": _employee_options(),
         "nat_options": _nat_options(),
+        "lot_options": _reagent_lot_options(),
+        "usage_rows": usage_rows,
         "run_options": [{"value": "", "label": _("— bitte wählen —")}]
         + [{"value": r.pk, "label": f"{r.run_id} · {r.run_date:%d.%m.%Y}"} for r in runs],
     }

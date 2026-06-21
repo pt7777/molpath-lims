@@ -588,6 +588,45 @@ class WorkflowLibraryPrepTests(TestCase):
             self.due.process_steps.filter(
                 step_type=ProcessStep.StepType.LIBRARY_PREP).exists())
 
+    def _make_lot(self, lot_id="LOT-LP", unit="rxn"):
+        reagent = Reagent.objects.create(
+            article_number="ART-" + lot_id, reagent_name="Library Kit",
+            unit=unit, current_stock=10, minimum_stock=1)
+        return ReagentLot.objects.create(
+            lot_id=lot_id, article=reagent,
+            received_date=date(2026, 5, 1), expiry_date=date(2027, 5, 1))
+
+    def test_form_renders_reagent_usage_section(self):
+        self._make_lot()
+        response = self.client.get(reverse("frontend:library_prep_create", args=[self.due.pk]))
+        self.assertContains(response, "Reagenzienverbrauch")
+        self.assertContains(response, "Library Kit")            # Charge-Option
+        self.assertContains(response, 'name="usage_lot_0"')
+
+    def test_post_creates_library_prep_with_reagent_usage(self):
+        lot = self._make_lot(unit="rxn")
+        response = self.client.post(
+            reverse("frontend:library_prep_create", args=[self.due.pk]),
+            self._valid_post(usage_lot_0=lot.pk, usage_qty_0="1.00"))
+        self.assertRedirects(response, reverse("frontend:station_library_prep"))
+        lp = self.due.process_steps.get(step_type=ProcessStep.StepType.LIBRARY_PREP)
+        usage = lp.reagent_usages.get()
+        self.assertEqual(usage.lot_id, lot.pk)
+        self.assertEqual(usage.quantity_used, Decimal("1.00"))
+        self.assertEqual(usage.unit, "rxn")                     # Einheit aus dem Reagenz
+
+    def test_selected_lot_without_quantity_is_rejected_atomically(self):
+        lot = self._make_lot()
+        response = self.client.post(
+            reverse("frontend:library_prep_create", args=[self.due.pk]),
+            self._valid_post(usage_lot_0=lot.pk, usage_qty_0=""))
+        self.assertEqual(response.status_code, 200)
+        # Weder Schritt noch Verbrauch werden angelegt.
+        self.assertFalse(
+            self.due.process_steps.filter(
+                step_type=ProcessStep.StepType.LIBRARY_PREP).exists())
+        self.assertEqual(UsesReagent.objects.count(), 0)
+
 
 class WorkflowSequencingTests(TestCase):
     def setUp(self):
