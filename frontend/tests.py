@@ -11,7 +11,7 @@ from django.utils import timezone
 from labor.models import (
     CalendarEvent, Device, Diagnosis, Document, Employee, Isolation,
     LibraryPrep, Patient, ProcessStep, Reagent, ReagentLot, Sample, Sectioning,
-    SequencingLoading, SequencingRun, UsesReagent,
+    SequencingLoading, SequencingRun, StockMovement, UsesReagent,
 )
 
 
@@ -991,6 +991,60 @@ class ReagentWriteTests(TestCase):
         self.assertContains(response, reverse("frontend:reagent_create"))
         self.assertContains(response, reverse("frontend:reagent_edit", args=["R1"]))
         self.assertContains(response, reverse("frontend:reagent_adjust_stock", args=["R1"]))
+        self.assertContains(response, reverse("frontend:reagent_movements", args=["R1"]))
+
+    def test_adjust_stock_records_incoming_movement(self):
+        self.client.post(
+            reverse("frontend:reagent_adjust_stock", args=["R1"]),
+            {"direction": "in", "quantity": "10"})
+        mv = StockMovement.objects.get(reagent=self.reagent)
+        self.assertEqual(mv.movement_type, StockMovement.MovementType.IN)
+        self.assertEqual(mv.quantity, 10)
+        self.assertEqual(mv.signed_quantity, 10)
+
+    def test_adjust_stock_records_outgoing_movement_with_note_and_actor(self):
+        emp = Employee.objects.create(initials="AB", last_name="Beispiel", first_name="Anna")
+        self.client.post(
+            reverse("frontend:reagent_adjust_stock", args=["R1"]),
+            {"direction": "out", "quantity": "1", "note": "Verbrauch", "performed_by": "AB"})
+        mv = StockMovement.objects.get(reagent=self.reagent)
+        self.assertEqual(mv.movement_type, StockMovement.MovementType.OUT)
+        self.assertEqual(mv.signed_quantity, -1)
+        self.assertEqual(mv.note, "Verbrauch")
+        self.assertEqual(mv.performed_by, emp)
+
+    def test_rejected_adjustment_records_no_movement(self):
+        self.client.post(
+            reverse("frontend:reagent_adjust_stock", args=["R1"]),
+            {"direction": "out", "quantity": "100"})
+        self.assertFalse(StockMovement.objects.exists())
+        self.reagent.refresh_from_db()
+        self.assertEqual(self.reagent.current_stock, 2)           # unverändert
+
+
+class ReagentMovementHistoryTests(TestCase):
+    def setUp(self):
+        self.reagent = Reagent.objects.create(
+            article_number="R1", reagent_name="DNA Kit", unit="Stk",
+            current_stock=5, minimum_stock=1)
+
+    def test_history_empty_state(self):
+        response = self.client.get(reverse("frontend:reagent_movements", args=["R1"]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Noch keine Bestandsbewegungen")
+
+    def test_history_lists_movements_newest_first(self):
+        StockMovement.objects.create(
+            reagent=self.reagent, movement_type=StockMovement.MovementType.IN, quantity=3)
+        StockMovement.objects.create(
+            reagent=self.reagent, movement_type=StockMovement.MovementType.OUT,
+            quantity=1, note="Probe X")
+        response = self.client.get(reverse("frontend:reagent_movements", args=["R1"]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Probe X")
+        objs = list(response.context["page_obj"].object_list)
+        self.assertEqual(len(objs), 2)
+        self.assertEqual(objs[0].note, "Probe X")                 # neueste zuerst
 
 
 class DeviceWriteTests(TestCase):

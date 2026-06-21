@@ -178,9 +178,18 @@ class ReagentForm(forms.ModelForm):
 
 
 class StockAdjustForm(forms.Form):
-    """Bestand eines Reagenzes per Zu-/Abgang anpassen (Menge > 0)."""
+    """Bestand eines Reagenzes per Zu-/Abgang anpassen (Menge > 0).
+
+    Optional werden Grund (`note`) und ausführender Mitarbeiter (`performed_by`)
+    erfasst; beide werden in der Bewegungshistorie (`StockMovement`) abgelegt.
+    """
     direction = forms.ChoiceField(choices=[("in", _("Zugang")), ("out", _("Abgang"))])
     quantity = forms.IntegerField(min_value=1, label=_("Menge"))
+    performed_by = forms.ModelChoiceField(
+        queryset=Employee.objects.filter(active=True), required=False,
+        label=_("Durchgeführt von"),
+    )
+    note = forms.CharField(max_length=255, required=False, label=_("Grund / Notiz"))
 
 
 class ReagentLotForm(forms.ModelForm):

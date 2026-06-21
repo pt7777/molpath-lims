@@ -957,3 +957,21 @@ msgstr "Staff member %(initials)s was created."
 
 msgid "Mitarbeiter %(initials)s wurde aktualisiert."
 msgstr "Staff member %(initials)s was updated."
+
+msgid "Verlauf"
+msgstr "History"
+
+msgid "Bestandsbewegungen"
+msgstr "Stock movements"
+
+msgid "Durchgeführt von"
+msgstr "Performed by"
+
+msgid "Grund / Notiz"
+msgstr "Reason / note"
+
+msgid "z. B. Wareneingang, Inventurkorrektur"
+msgstr "e.g. goods receipt, inventory correction"
+
+msgid "Noch keine Bestandsbewegungen erfasst."
+msgstr "No stock movements recorded yet."

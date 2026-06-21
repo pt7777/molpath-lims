@@ -36,6 +36,9 @@
                 {% form_field label=_("Menge") name="quantity" type="number" value=form.quantity.value error=form.quantity.errors.0 required=True %}
             </div>
 
+            {% form_field label=_("Durchgeführt von") name="performed_by" type="select" options=employee_options value=form.performed_by.value error=form.performed_by.errors.0 %}
+            {% form_field label=_("Grund / Notiz") name="note" type="text" value=form.note.value error=form.note.errors.0 placeholder=_("z. B. Wareneingang, Inventurkorrektur") %}
+
             <div class="flex items-center gap-3 pt-2">
                 <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Speichern" %}</button>
                 <a href="{% url 'frontend:reagent_list' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">{% translate "Abbrechen" %}</a>

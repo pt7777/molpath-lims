@@ -15,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from labor.models import (
     CalendarEvent, Device, Diagnosis, Document, Employee, ProcessStep, Reagent,
-    ReagentLot, Sample, Sectioning, SequencingRun, UsesReagent,
+    ReagentLot, Sample, Sectioning, SequencingRun, StockMovement, UsesReagent,
 )
 
 from .forms import (
@@ -871,7 +871,11 @@ def reagent_edit(request, pk):
 
 
 def reagent_adjust_stock(request, pk):
-    """Passt den Bestand eines Reagenzes per Zu-/Abgang an."""
+    """Passt den Bestand eines Reagenzes per Zu-/Abgang an.
+
+    Jede Anpassung schreibt zusätzlich eine `StockMovement`-Zeile; Bestands-
+    fortschreibung und Bewegung entstehen **atomar** (`transaction.atomic`).
+    """
     reagent = get_object_or_404(Reagent, pk=pk)
     form = StockAdjustForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -880,8 +884,20 @@ def reagent_adjust_stock(request, pk):
         if direction == "out" and qty > reagent.current_stock:
             form.add_error("quantity", _("Abgang übersteigt den aktuellen Bestand."))
         else:
-            reagent.current_stock += qty if direction == "in" else -qty
-            reagent.save(update_fields=["current_stock"])
+            movement_type = (
+                StockMovement.MovementType.IN if direction == "in"
+                else StockMovement.MovementType.OUT
+            )
+            with transaction.atomic():
+                reagent.current_stock += qty if direction == "in" else -qty
+                reagent.save(update_fields=["current_stock"])
+                StockMovement.objects.create(
+                    reagent=reagent,
+                    movement_type=movement_type,
+                    quantity=qty,
+                    note=form.cleaned_data["note"],
+                    performed_by=form.cleaned_data["performed_by"],
+                )
             messages.success(request, _("Bestand von %(name)s wurde angepasst.") % {"name": reagent.reagent_name})
             return redirect("frontend:reagent_list")
     context = {
@@ -893,8 +909,28 @@ def reagent_adjust_stock(request, pk):
             {"value": "in", "label": _("Zugang")},
             {"value": "out", "label": _("Abgang")},
         ],
+        "employee_options": _employee_options(),
     }
     return render(request, "frontend/reagent_stock_form.html", context)
+
+
+def reagent_movements(request, pk):
+    """Read-only Bestands-Bewegungshistorie eines Reagenzes (neueste zuerst)."""
+    reagent = get_object_or_404(Reagent, pk=pk)
+    movements = (
+        reagent.movements.select_related("performed_by")
+        .order_by("-created_at", "-movement_id")
+    )
+    page_obj, querystring, page_label = _paginate(request, movements)
+    context = {
+        "page_title": _("Bestandsbewegungen"),
+        "active_section": "inventory",
+        "reagent": reagent,
+        "page_obj": page_obj,
+        "querystring": querystring,
+        "page_label": page_label,
+    }
+    return render(request, "frontend/reagent_movement_list.html", context)
 
 
 def reagent_delete(request, pk):

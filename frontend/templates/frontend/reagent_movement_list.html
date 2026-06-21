@@ -1,0 +1,55 @@
+{% extends "frontend/base.html" %}
+{% load i18n ui %}
+
+{% block content %}
+<div class="mb-6">
+    <a href="{% url 'frontend:reagent_list' %}" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← {% translate "Reagenzien" %}</a>
+    <div class="mt-2 flex flex-wrap items-end justify-between gap-3">
+        <div>
+            <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{% translate "Bestandsbewegungen" %}</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ reagent.reagent_name }} · {% translate "Aktueller Bestand" %}: {{ reagent.current_stock }} {{ reagent.unit }}</p>
+        </div>
+        <a href="{% url 'frontend:reagent_adjust_stock' reagent.pk %}" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Bestand anpassen" %}</a>
+    </div>
+</div>
+
+<div class="mt-6">
+    {% if page_obj %}
+    {% table %}
+    <thead class="bg-slate-50 dark:bg-slate-900/40">
+        <tr>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Zeitpunkt" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Richtung" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Menge" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Durchgeführt von" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Grund / Notiz" %}</th>
+        </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+        {% for m in page_obj %}
+        <tr>
+            <td class="px-4 py-3 whitespace-nowrap text-slate-700 dark:text-slate-300">{{ m.created_at|date:"d.m.Y H:i" }}</td>
+            <td class="px-4 py-3">
+                {% if m.movement_type == "IN" %}
+                <span class="inline-flex items-center rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-700 dark:bg-teal-950 dark:text-teal-300">{% translate "Zugang" %}</span>
+                {% else %}
+                <span class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-950 dark:text-amber-300">{% translate "Abgang" %}</span>
+                {% endif %}
+            </td>
+            <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ m.signed_quantity }} {{ reagent.unit }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ m.performed_by|default:"—" }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ m.note|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+    {% endtable %}
+
+    {% include "frontend/partials/_pagination.html" %}
+
+    {% else %}
+    <div class="rounded-xl border border-dashed border-slate-200 py-12 text-center dark:border-slate-700">
+        <p class="text-sm text-slate-400 dark:text-slate-500">{% translate "Noch keine Bestandsbewegungen erfasst." %}</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
