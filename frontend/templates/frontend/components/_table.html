@@ -1,4 +1,4 @@
-{# Tabellen-Rahmen (scrollbar, gerundet, Dark-Mode). Inhalt als Slot.
+{% comment %} Tabellen-Rahmen (scrollbar, gerundet, Dark-Mode). Inhalt als Slot.
 
    Konvention für den Inhalt (im aufrufenden Template):
      <thead class="bg-slate-50 dark:bg-slate-900/40">
@@ -7,7 +7,7 @@
      <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
        <tr><td class="px-4 py-3 text-slate-700 dark:text-slate-200">…</td></tr>
      </tbody>
-#}
+{% endcomment %}
 <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
     <table class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-700">
         {{ body }}

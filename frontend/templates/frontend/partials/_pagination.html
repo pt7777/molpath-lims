@@ -1,6 +1,6 @@
 {% load i18n %}
-{# Seitennavigation für paginierte Listen.
-   Erwartet: page_obj, querystring (ohne page), page_label. #}
+{% comment %} Seitennavigation für paginierte Listen.
+   Erwartet: page_obj, querystring (ohne page), page_label. {% endcomment %}
 {% if page_obj.paginator.num_pages > 1 %}
 <div class="mt-4 flex items-center justify-between">
     <span class="text-sm text-slate-500 dark:text-slate-400">{{ page_label }}</span>

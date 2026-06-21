@@ -21,8 +21,8 @@
             </div>
             {% endif %}
 
-            {# Volumen-Rechner (No-JS): „Berechnen" macht einen Server-Roundtrip, der
-               Input/DNA-/H2O-Volumen unten vorbefüllt — gespeichert wird erst mit „Speichern". #}
+            {% comment %} Volumen-Rechner (No-JS): „Berechnen" macht einen Server-Roundtrip, der
+               Input/DNA-/H2O-Volumen unten vorbefüllt — gespeichert wird erst mit „Speichern". {% endcomment %}
             {% translate "DNA-Volumen = Input / Konzentration; H2O-Volumen = Zielvolumen - DNA-Volumen." as calc_hint %}
             <div class="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900/40">
                 <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-200">{% translate "Volumen-Rechner" %}</h4>

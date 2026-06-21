@@ -1,6 +1,6 @@
 {% load i18n ui %}
-{# Optionale Reagenzienverbrauch-Zeilen (No-JS): feste Zeilenzahl, leere Zeilen
-   werden beim Speichern ignoriert. Erwartet `usage_rows` und `lot_options` im Kontext. #}
+{% comment %} Optionale Reagenzienverbrauch-Zeilen (No-JS): feste Zeilenzahl, leere Zeilen
+   werden beim Speichern ignoriert. Erwartet `usage_rows` und `lot_options` im Kontext. {% endcomment %}
 <div class="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900/40">
     <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-200">{% translate "Reagenzienverbrauch" %}</h4>
     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{% translate "Optional: verbrauchte Chargen mit Menge erfassen. Die Einheit ergibt sich aus dem Reagenz." %}</p>
