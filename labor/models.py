@@ -3,9 +3,10 @@ Django-Models fuer das Molekularpathologie-LIMS.
 
 Abgeleitet aus SQL_2_revised_v2.sql. Abgedeckt ist die Workflow-Kerndomaene
 (Probe -> Prozessschritte -> Reagenzienverbrauch) inkl. der direkt benoetigten
-Stammdaten. Periphere Module (Rollen/Rechte, Dokumente, Kalender, Wartung,
-Ringversuche/Kontrollen, Telefon, Panel-Attribute) folgen demselben Muster und
-sind hier bewusst ausgespart, um den Fokus auf das Geforderte zu halten.
+Stammdaten sowie der Nutzerbereich-Module Dokumente und Kalender. Weitere
+periphere Module (Rollen/Rechte, Wartung, Ringversuche/Kontrollen, Telefon,
+Panel-Attribute) folgen demselben Muster und sind hier bewusst ausgespart, um
+den Fokus auf das Geforderte zu halten.
 
 Mapping SQL -> ORM (bewusste Abweichungen):
 * PROCESSSTEP nutzt im ORM einen Surrogat-Schluessel (id) statt des zusammen-
@@ -25,7 +26,7 @@ Zielversion: Django >= 5.1 (CheckConstraint(condition=...)), MySQL 8.0.16+.
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.validators import MinValueValidator
 from django.db import models
-from django.db.models import Prefetch, Q, Sum
+from django.db.models import F, Prefetch, Q, Sum
 
 
 # =====================================================================
@@ -518,3 +519,91 @@ class SampleMethod(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["sample", "method"], name="uq_sample_method"),
         ]
+
+
+# =====================================================================
+#  Nutzerbereich: Dokumente & Kalender
+# =====================================================================
+
+class Document(models.Model):
+    """Freigegebenes Dokument (SOP, Protokoll, Formular, Handbuch) fuer das
+    Laborpersonal.
+
+    Upload/Pflege erfolgt im Admin (CRUD-Backoffice); die Laboroberflaeche
+    listet die Dokumente und verlinkt die Dateien nur (read-only). Die Datei
+    selbst landet unter MEDIA_ROOT/documents/.
+    """
+
+    class Category(models.TextChoices):
+        SOP = "SOP", "SOP / Arbeitsanweisung"
+        PROTOCOL = "PROTOCOL", "Protokoll"
+        FORM = "FORM", "Formular"
+        MANUAL = "MANUAL", "Handbuch"
+        OTHER = "OTHER", "Sonstiges"
+
+    document_id = models.AutoField(primary_key=True)
+    title = models.CharField(max_length=200)
+    category = models.CharField(
+        max_length=20, choices=Category.choices, default=Category.OTHER,
+    )
+    description = models.CharField(max_length=255, blank=True)
+    file = models.FileField(upload_to="documents/")
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    uploaded_by = models.ForeignKey(
+        Employee, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="documents", db_column="uploaded_by",
+    )
+
+    class Meta:
+        db_table = "DOCUMENT"
+        verbose_name = "Dokument"
+        verbose_name_plural = "Dokumente"
+
+    def __str__(self):
+        return self.title
+
+
+class CalendarEvent(models.Model):
+    """Termin/Ereignis im Laborkalender (Wartung, Schulung, Frist, Besprechung).
+
+    Pflege im Admin; die Laboroberflaeche zeigt die Termine (read-only). Ein
+    Termin kann ganztaegig sein (`all_day`) oder einen Zeitraum (`start`/`end`)
+    abbilden; `end` ist optional, muss aber -- falls gesetzt -- hinter `start`
+    liegen (CheckConstraint).
+    """
+
+    class Category(models.TextChoices):
+        MAINTENANCE = "MAINTENANCE", "Wartung"
+        TRAINING = "TRAINING", "Schulung"
+        DEADLINE = "DEADLINE", "Frist"
+        MEETING = "MEETING", "Besprechung"
+        OTHER = "OTHER", "Sonstiges"
+
+    event_id = models.AutoField(primary_key=True)
+    title = models.CharField(max_length=200)
+    category = models.CharField(
+        max_length=20, choices=Category.choices, default=Category.OTHER,
+    )
+    description = models.CharField(max_length=255, blank=True)
+    location = models.CharField(max_length=100, blank=True)
+    start = models.DateTimeField()
+    end = models.DateTimeField(null=True, blank=True)
+    all_day = models.BooleanField(default=False)
+    responsible = models.ForeignKey(
+        Employee, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="calendar_events", db_column="responsible",
+    )
+
+    class Meta:
+        db_table = "CALENDAR_EVENT"
+        verbose_name = "Termin"
+        verbose_name_plural = "Termine"
+        constraints = [
+            models.CheckConstraint(
+                name="chk_calendarevent_end_after_start",
+                condition=Q(end__isnull=True) | Q(end__gte=F("start")),
+            ),
+        ]
+
+    def __str__(self):
+        return self.title

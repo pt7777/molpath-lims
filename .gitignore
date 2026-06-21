@@ -30,5 +30,8 @@ out/
 
 local_settings.py
 
+# Hochgeladene Dokumente (labor.Document) – nur lokal
+/media/
+
 # Tailwind standalone CLI (Binary, ~40 MB – nicht committen, lokal herunterladen)
 /tools/tailwindcss.exe

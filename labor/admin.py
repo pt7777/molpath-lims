@@ -5,6 +5,7 @@ from .models import (
     Patient, Diagnosis, Device, Employee, Method, Panel,
     Reagent, ReagentLot, SequencingRun, Sample, ProcessStep,
     Sectioning, Isolation, LibraryPrep, SequencingLoading, UsesReagent,
+    Document, CalendarEvent,
 )
 
 
@@ -115,3 +116,18 @@ class UsesReagentAdmin(ModelAdmin):
     list_display = ("process_step", "lot", "quantity_used", "unit")
     list_filter = ("lot__article",)
     search_fields = ("process_step__sample__internal_id", "lot__lot_id")
+
+
+# Nutzerbereich: Dokumente & Kalender
+@admin.register(Document)
+class DocumentAdmin(ModelAdmin):
+    list_display = ("title", "category", "uploaded_by", "uploaded_at")
+    list_filter = ("category", "uploaded_at")
+    search_fields = ("title", "description")
+
+
+@admin.register(CalendarEvent)
+class CalendarEventAdmin(ModelAdmin):
+    list_display = ("title", "category", "start", "end", "all_day", "location", "responsible")
+    list_filter = ("category", "start")
+    search_fields = ("title", "description", "location")
