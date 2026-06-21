@@ -221,6 +221,24 @@ def sample_detail(request, pk):
         "reagents": list(s.reagent_usages.all()),
     } for s in steps]
 
+    # DNA+RNA-Mehrfacherfassung: je per-NAT-Station mit genau einer erfassten
+    # Nukleinsäure die fehlende als „erfassen"-Link anbieten (zweite NAT über die
+    # Detailseite, nicht über die Arbeitsliste).
+    per_nat_urls = {
+        ProcessStep.StepType.ISOLATION: "frontend:isolation_create",
+        ProcessStep.StepType.LIBRARY_PREP: "frontend:library_prep_create",
+        ProcessStep.StepType.SEQUENCING_LOADING: "frontend:sequencing_create",
+    }
+    pending_nat = []
+    for st, url_name in per_nat_urls.items():
+        recorded = {s.nucleic_acid_type for s in steps if s.step_type == st} & _BOTH_NATS
+        if len(recorded) == 1:
+            pending_nat.append({
+                "label": _(dict(ProcessStep.StepType.choices)[st]),
+                "nat": (_BOTH_NATS - recorded).pop(),
+                "url": reverse(url_name, args=[sample.pk]),
+            })
+
     context = {
         "page_title": _("Probe %(id)s") % {"id": sample.internal_id},
         "active_section": "samples",
@@ -229,6 +247,7 @@ def sample_detail(request, pk):
         "status_label": label,
         "stages": stages,
         "steps": steps_data,
+        "pending_nat": pending_nat,
     }
     return render(request, "frontend/sample_detail.html", context)
 
@@ -242,13 +261,30 @@ def _employee_options():
     ]
 
 
-def _nat_options():
-    """Auswahloptionen Nukleinsäure (DNA/RNA) für die per-NAT-Stationen."""
-    return [
-        {"value": "", "label": _("— bitte wählen —")},
-        {"value": ProcessStep.NucleicAcid.DNA, "label": "DNA"},
-        {"value": ProcessStep.NucleicAcid.RNA, "label": "RNA"},
-    ]
+def _nat_options(exclude=()):
+    """Auswahloptionen Nukleinsäure (DNA/RNA) für die per-NAT-Stationen.
+
+    `exclude` blendet bereits erfasste NAT aus (DNA+RNA-Mehrfacherfassung: je
+    Probe und Station höchstens ein DNA- und ein RNA-Schritt).
+    """
+    exclude = set(exclude)
+    options = [{"value": "", "label": _("— bitte wählen —")}]
+    for nat in (ProcessStep.NucleicAcid.DNA, ProcessStep.NucleicAcid.RNA):
+        if nat not in exclude:
+            options.append({"value": nat, "label": str(nat.value)})
+    return options
+
+
+def _recorded_nats(sample, step_type):
+    """Bereits erfasste Nukleinsäuren (DNA/RNA) einer Probe für einen Schritttyp."""
+    return set(
+        sample.process_steps.filter(step_type=step_type)
+        .values_list("nucleic_acid_type", flat=True)
+    )
+
+
+# Die beiden je Station erfassbaren Nukleinsäuren (NONE ist nur probenweit/Schnitte).
+_BOTH_NATS = {ProcessStep.NucleicAcid.DNA, ProcessStep.NucleicAcid.RNA}
 
 
 # Reagenzienverbrauch in den Stationen: feste Anzahl optionaler Verbrauchszeilen
@@ -420,20 +456,23 @@ def isolation_create(request, pk):
         Sample.objects.select_related("patient", "diagnosis"), pk=pk)
     St = ProcessStep.StepType
 
-    # Reihenfolge der Kette absichern: Schnitte zuerst, Isolierung nicht doppelt.
+    # Reihenfolge der Kette absichern: Schnitte zuerst. DNA und RNA dürfen je
+    # einmal erfasst werden (Mehrfacherfassung); ist beides schon da -> fertig.
     if not sample.process_steps.filter(step_type=St.SECTIONING).exists():
         messages.info(
             request, _("Für %(id)s müssen zuerst Schnitte erfasst werden.") % {"id": sample.internal_id})
         return redirect("frontend:station_isolation")
-    if sample.process_steps.filter(step_type=St.ISOLATION).exists():
+    recorded_nats = _recorded_nats(sample, St.ISOLATION)
+    if _BOTH_NATS <= recorded_nats:
         messages.info(
-            request, _("Für %(id)s wurde bereits eine Isolierung erfasst.") % {"id": sample.internal_id})
+            request, _("Für %(id)s sind bereits DNA und RNA erfasst.") % {"id": sample.internal_id})
         return redirect("frontend:station_isolation")
 
     if request.method == "POST":
         form = IsolationForm(request.POST)
         usages, usage_error = _collect_reagent_usages(request.POST)
-        if form.is_valid() and not usage_error:
+        duplicate_nat = request.POST.get("nucleic_acid_type") in recorded_nats
+        if form.is_valid() and not usage_error and not duplicate_nat:
             with transaction.atomic():
                 step = form.save(commit=False)
                 step.sample = sample
@@ -444,6 +483,10 @@ def isolation_create(request, pk):
             messages.success(
                 request, _("Isolierung für %(id)s wurde erfasst.") % {"id": sample.internal_id})
             return redirect("frontend:station_isolation")
+        if duplicate_nat:
+            messages.error(
+                request, _("Für %(id)s ist %(nat)s bereits erfasst.") % {
+                    "id": sample.internal_id, "nat": request.POST.get("nucleic_acid_type")})
         if usage_error:
             messages.error(request, usage_error)
         usage_rows = _reagent_usage_rows(request.POST)
@@ -457,7 +500,7 @@ def isolation_create(request, pk):
         "sample": sample,
         "form": form,
         "employee_options": _employee_options(),
-        "nat_options": _nat_options(),
+        "nat_options": _nat_options(exclude=recorded_nats),
         "lot_options": _reagent_lot_options(),
         "usage_rows": usage_rows,
     }
@@ -532,14 +575,16 @@ def library_prep_create(request, pk):
         Sample.objects.select_related("patient", "diagnosis"), pk=pk)
     St = ProcessStep.StepType
 
-    # Reihenfolge der Kette absichern: Isolierung zuerst, Bibliik nicht doppelt.
+    # Reihenfolge der Kette absichern: Isolierung zuerst. DNA und RNA je einmal
+    # erfassbar (Mehrfacherfassung); ist beides schon da -> fertig.
     if not sample.process_steps.filter(step_type=St.ISOLATION).exists():
         messages.info(
             request, _("Für %(id)s muss zuerst eine Isolierung erfasst werden.") % {"id": sample.internal_id})
         return redirect("frontend:station_library_prep")
-    if sample.process_steps.filter(step_type=St.LIBRARY_PREP).exists():
+    recorded_nats = _recorded_nats(sample, St.LIBRARY_PREP)
+    if _BOTH_NATS <= recorded_nats:
         messages.info(
-            request, _("Für %(id)s wurde bereits eine Bibliotheksvorbereitung erfasst.") % {"id": sample.internal_id})
+            request, _("Für %(id)s sind bereits DNA und RNA erfasst.") % {"id": sample.internal_id})
         return redirect("frontend:station_library_prep")
 
     calc = {"concentration": "", "input_ng": "", "target_volume": ""}
@@ -569,7 +614,8 @@ def library_prep_create(request, pk):
         else:
             form = LibraryPrepForm(request.POST)
             usages, usage_error = _collect_reagent_usages(request.POST)
-            if form.is_valid() and not usage_error:
+            duplicate_nat = request.POST.get("nucleic_acid_type") in recorded_nats
+            if form.is_valid() and not usage_error and not duplicate_nat:
                 with transaction.atomic():
                     step = form.save(commit=False)
                     step.sample = sample
@@ -580,6 +626,10 @@ def library_prep_create(request, pk):
                 messages.success(
                     request, _("Bibliotheksvorbereitung für %(id)s wurde erfasst.") % {"id": sample.internal_id})
                 return redirect("frontend:station_library_prep")
+            if duplicate_nat:
+                messages.error(
+                    request, _("Für %(id)s ist %(nat)s bereits erfasst.") % {
+                        "id": sample.internal_id, "nat": request.POST.get("nucleic_acid_type")})
             if usage_error:
                 messages.error(request, usage_error)
     else:
@@ -594,7 +644,7 @@ def library_prep_create(request, pk):
         "form": form,
         "calc": calc,
         "employee_options": _employee_options(),
-        "nat_options": _nat_options(),
+        "nat_options": _nat_options(exclude=recorded_nats),
         "lot_options": _reagent_lot_options(),
         "usage_rows": usage_rows,
         "run_options": [{"value": "", "label": _("— bitte wählen —")}]
@@ -635,20 +685,23 @@ def sequencing_create(request, pk):
         Sample.objects.select_related("patient", "diagnosis"), pk=pk)
     St = ProcessStep.StepType
 
-    # Reihenfolge der Kette absichern: Bibliik zuerst, Beladung nicht doppelt.
+    # Reihenfolge der Kette absichern: Bibliik zuerst. DNA und RNA je einmal
+    # erfassbar (Mehrfacherfassung); ist beides schon da -> fertig.
     if not sample.process_steps.filter(step_type=St.LIBRARY_PREP).exists():
         messages.info(
             request, _("Für %(id)s muss zuerst eine Bibliotheksvorbereitung erfasst werden.") % {"id": sample.internal_id})
         return redirect("frontend:station_sequencing")
-    if sample.process_steps.filter(step_type=St.SEQUENCING_LOADING).exists():
+    recorded_nats = _recorded_nats(sample, St.SEQUENCING_LOADING)
+    if _BOTH_NATS <= recorded_nats:
         messages.info(
-            request, _("Für %(id)s wurde bereits eine Sequenzierbeladung erfasst.") % {"id": sample.internal_id})
+            request, _("Für %(id)s sind bereits DNA und RNA erfasst.") % {"id": sample.internal_id})
         return redirect("frontend:station_sequencing")
 
     if request.method == "POST":
         form = SequencingLoadingForm(request.POST)
         usages, usage_error = _collect_reagent_usages(request.POST)
-        if form.is_valid() and not usage_error:
+        duplicate_nat = request.POST.get("nucleic_acid_type") in recorded_nats
+        if form.is_valid() and not usage_error and not duplicate_nat:
             with transaction.atomic():
                 step = form.save(commit=False)
                 step.sample = sample
@@ -659,6 +712,10 @@ def sequencing_create(request, pk):
             messages.success(
                 request, _("Sequenzierbeladung für %(id)s wurde erfasst.") % {"id": sample.internal_id})
             return redirect("frontend:station_sequencing")
+        if duplicate_nat:
+            messages.error(
+                request, _("Für %(id)s ist %(nat)s bereits erfasst.") % {
+                    "id": sample.internal_id, "nat": request.POST.get("nucleic_acid_type")})
         if usage_error:
             messages.error(request, usage_error)
         usage_rows = _reagent_usage_rows(request.POST)
@@ -672,7 +729,7 @@ def sequencing_create(request, pk):
         "sample": sample,
         "form": form,
         "employee_options": _employee_options(),
-        "nat_options": _nat_options(),
+        "nat_options": _nat_options(exclude=recorded_nats),
         "lot_options": _reagent_lot_options(),
         "usage_rows": usage_rows,
     }

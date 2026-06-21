@@ -398,11 +398,43 @@ class WorkflowIsolationTests(TestCase):
         self.assertRedirects(response, reverse("frontend:station_isolation"))
         self.assertFalse(self.fresh.process_steps.exists())
 
-    def test_already_isolated_redirects_without_duplicate(self):
+    def test_second_nat_can_be_recorded(self):
+        # self.done hat bereits eine DNA-Isolierung -> RNA ist ergänzbar.
+        response = self.client.post(
+            reverse("frontend:isolation_create", args=[self.done.pk]),
+            {"step_date": "2026-06-05", "initials": self.emp.pk,
+             "nucleic_acid_type": "RNA", "concentration": "7.00"})
+        self.assertRedirects(response, reverse("frontend:station_isolation"))
+        nats = set(self.done.process_steps.filter(
+            step_type=ProcessStep.StepType.ISOLATION).values_list(
+                "nucleic_acid_type", flat=True))
+        self.assertEqual(nats, {"DNA", "RNA"})
+
+    def test_duplicate_nat_is_rejected(self):
+        # self.done hat schon DNA -> erneutes DNA wird abgelehnt (kein Duplikat).
+        response = self.client.post(
+            reverse("frontend:isolation_create", args=[self.done.pk]),
+            {"step_date": "2026-06-05", "initials": self.emp.pk,
+             "nucleic_acid_type": "DNA", "concentration": "7.00"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            self.done.process_steps.filter(step_type=ProcessStep.StepType.ISOLATION).count(), 1)
+
+    def test_both_nats_recorded_redirects(self):
+        Isolation.objects.create(
+            sample=self.done, step_date=date(2026, 6, 5), initials=self.emp,
+            nucleic_acid_type=ProcessStep.NucleicAcid.RNA,
+            concentration=Decimal("8.00"), negative_control_ltb=True)
         response = self.client.get(reverse("frontend:isolation_create", args=[self.done.pk]))
         self.assertRedirects(response, reverse("frontend:station_isolation"))
         self.assertEqual(
-            self.done.process_steps.filter(step_type=ProcessStep.StepType.ISOLATION).count(), 1)
+            self.done.process_steps.filter(step_type=ProcessStep.StepType.ISOLATION).count(), 2)
+
+    def test_detail_offers_second_nat_link(self):
+        response = self.client.get(reverse("frontend:sample_detail", args=[self.done.pk]))
+        self.assertContains(response, "Weitere Erfassung")
+        self.assertContains(
+            response, reverse("frontend:isolation_create", args=[self.done.pk]))
 
     def _make_lot(self, lot_id="LOT-A", unit="µl"):
         reagent = Reagent.objects.create(
@@ -555,12 +587,39 @@ class WorkflowLibraryPrepTests(TestCase):
             self.needs_iso.process_steps.filter(
                 step_type=ProcessStep.StepType.LIBRARY_PREP).exists())
 
-    def test_already_prepped_redirects_without_duplicate(self):
-        response = self.client.get(reverse("frontend:library_prep_create", args=[self.done.pk]))
+    def _add_rna_library_prep(self, sample):
+        LibraryPrep.objects.create(
+            sample=sample, step_date=date(2026, 6, 5), initials=self.emp,
+            nucleic_acid_type=ProcessStep.NucleicAcid.RNA, run=self.run,
+            index_i7="BC N702", index_i5="BC S503",
+            conc_quantus=Decimal("11.00"), conc_tapestation=Decimal("10.50"),
+            fragment_length_bp=300, dna_volume_ul=Decimal("7.00"),
+            h2o_volume_ul=Decimal("13.00"), input_ng=Decimal("90.00"))
+
+    def test_second_nat_can_be_recorded(self):
+        # self.done hat bereits DNA -> RNA-Bibliik ergänzbar.
+        response = self.client.post(
+            reverse("frontend:library_prep_create", args=[self.done.pk]),
+            self._valid_post(nucleic_acid_type="RNA"))
         self.assertRedirects(response, reverse("frontend:station_library_prep"))
+        nats = set(self.done.process_steps.filter(
+            step_type=ProcessStep.StepType.LIBRARY_PREP).values_list(
+                "nucleic_acid_type", flat=True))
+        self.assertEqual(nats, {"DNA", "RNA"})
+
+    def test_duplicate_nat_is_rejected(self):
+        response = self.client.post(
+            reverse("frontend:library_prep_create", args=[self.done.pk]),
+            self._valid_post(nucleic_acid_type="DNA"))
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(
             self.done.process_steps.filter(
                 step_type=ProcessStep.StepType.LIBRARY_PREP).count(), 1)
+
+    def test_both_nats_recorded_redirects(self):
+        self._add_rna_library_prep(self.done)
+        response = self.client.get(reverse("frontend:library_prep_create", args=[self.done.pk]))
+        self.assertRedirects(response, reverse("frontend:station_library_prep"))
 
     def test_calculator_prefills_volumes_without_saving(self):
         # input_ng / Konzentration = 200 / 8 = 25.00; Zielvolumen − DNA = 40 − 25 = 15.00.
@@ -753,12 +812,38 @@ class WorkflowSequencingTests(TestCase):
             self.needs_lp.process_steps.filter(
                 step_type=ProcessStep.StepType.SEQUENCING_LOADING).exists())
 
-    def test_already_loaded_redirects_without_duplicate(self):
-        response = self.client.get(reverse("frontend:sequencing_create", args=[self.done.pk]))
+    def _add_rna_loading(self, sample):
+        SequencingLoading.objects.create(
+            sample=sample, step_date=date(2026, 6, 6), initials=self.emp,
+            nucleic_acid_type=ProcessStep.NucleicAcid.RNA,
+            measured_conc_qubit=Decimal("9.00"), dilution_factor=Decimal("2.00"),
+            sample_conc=Decimal("4.50"), estimated_library_size_bp=340,
+            molarity_nm=Decimal("4.00"), final_4nm=Decimal("4.00"),
+            library_ul=Decimal("10.00"), reads=4000000)
+
+    def test_second_nat_can_be_recorded(self):
+        response = self.client.post(
+            reverse("frontend:sequencing_create", args=[self.done.pk]),
+            self._valid_post(nucleic_acid_type="RNA"))
         self.assertRedirects(response, reverse("frontend:station_sequencing"))
+        nats = set(self.done.process_steps.filter(
+            step_type=ProcessStep.StepType.SEQUENCING_LOADING).values_list(
+                "nucleic_acid_type", flat=True))
+        self.assertEqual(nats, {"DNA", "RNA"})
+
+    def test_duplicate_nat_is_rejected(self):
+        response = self.client.post(
+            reverse("frontend:sequencing_create", args=[self.done.pk]),
+            self._valid_post(nucleic_acid_type="DNA"))
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(
             self.done.process_steps.filter(
                 step_type=ProcessStep.StepType.SEQUENCING_LOADING).count(), 1)
+
+    def test_both_nats_recorded_redirects(self):
+        self._add_rna_loading(self.done)
+        response = self.client.get(reverse("frontend:sequencing_create", args=[self.done.pk]))
+        self.assertRedirects(response, reverse("frontend:station_sequencing"))
 
     def _make_lot(self, lot_id="LOT-SQ", unit="µl"):
         reagent = Reagent.objects.create(

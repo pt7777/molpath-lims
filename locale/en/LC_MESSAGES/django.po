@@ -379,6 +379,18 @@ msgstr "Action"
 msgid "Erfassen"
 msgstr "Record"
 
+msgid "Für %(id)s sind bereits DNA und RNA erfasst."
+msgstr "DNA and RNA have already been recorded for %(id)s."
+
+msgid "Für %(id)s ist %(nat)s bereits erfasst."
+msgstr "%(nat)s has already been recorded for %(id)s."
+
+msgid "Weitere Erfassung"
+msgstr "Additional recording"
+
+msgid "Für diese Probe ist je Station eine weitere Nukleinsäure erfassbar."
+msgstr "For this sample one more nucleic acid can be recorded per station."
+
 msgid "Keine fälligen Proben."
 msgstr "No due samples."
 

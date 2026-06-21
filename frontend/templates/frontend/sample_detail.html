@@ -83,6 +83,21 @@
         </ol>
     {% endcard %}
 
+    {# Offene zweite Nukleinsäure je Station (DNA+RNA-Mehrfacherfassung) #}
+    {% if pending_nat %}
+    {% card title=_("Weitere Erfassung") %}
+        <p class="mb-3 text-sm text-slate-500 dark:text-slate-400">{% translate "Für diese Probe ist je Station eine weitere Nukleinsäure erfassbar." %}</p>
+        <ul class="space-y-2">
+            {% for p in pending_nat %}
+            <li class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700">
+                <span class="text-sm text-slate-700 dark:text-slate-200">{{ p.label }} · {{ p.nat }}</span>
+                <a href="{{ p.url }}" class="inline-block rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Erfassen" %}</a>
+            </li>
+            {% endfor %}
+        </ul>
+    {% endcard %}
+    {% endif %}
+
     {# Erfasste Arbeitsschritte #}
     {% card title=_("Arbeitsschritte") %}
         {% if steps %}
