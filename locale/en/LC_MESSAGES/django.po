@@ -753,3 +753,15 @@ msgstr "all-day"
 
 msgid "Keine Termine vorhanden."
 msgstr "No events available."
+
+msgid "Liste"
+msgstr "List"
+
+msgid "Monat"
+msgstr "Month"
+
+msgid "Voriger Monat"
+msgstr "Previous month"
+
+msgid "Nächster Monat"
+msgstr "Next month"

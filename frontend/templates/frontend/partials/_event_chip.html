@@ -1,0 +1,13 @@
+{# Kompakter Termin-Chip im Monatsraster; Hintergrundfarbe nach Kategorie.
+   Erwartet: event. Klassen bewusst literal im Template (Tailwind scannt nur HTML). #}
+{% if event.category == "MAINTENANCE" %}
+<span title="{{ event.title }}" class="block truncate rounded px-1.5 py-0.5 text-[11px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">{% if not event.all_day %}{{ event.start|date:"H:i" }} {% endif %}{{ event.title }}</span>
+{% elif event.category == "TRAINING" %}
+<span title="{{ event.title }}" class="block truncate rounded px-1.5 py-0.5 text-[11px] font-medium bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">{% if not event.all_day %}{{ event.start|date:"H:i" }} {% endif %}{{ event.title }}</span>
+{% elif event.category == "DEADLINE" %}
+<span title="{{ event.title }}" class="block truncate rounded px-1.5 py-0.5 text-[11px] font-medium bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300">{% if not event.all_day %}{{ event.start|date:"H:i" }} {% endif %}{{ event.title }}</span>
+{% elif event.category == "MEETING" %}
+<span title="{{ event.title }}" class="block truncate rounded px-1.5 py-0.5 text-[11px] font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300">{% if not event.all_day %}{{ event.start|date:"H:i" }} {% endif %}{{ event.title }}</span>
+{% else %}
+<span title="{{ event.title }}" class="block truncate rounded px-1.5 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300">{% if not event.all_day %}{{ event.start|date:"H:i" }} {% endif %}{{ event.title }}</span>
+{% endif %}

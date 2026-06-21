@@ -1,5 +1,5 @@
 import tempfile
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -899,4 +899,41 @@ class CalendarTests(TestCase):
 
     def test_user_area_links_calendar(self):
         response = self.client.get(reverse("frontend:user_area"))
+        self.assertContains(response, reverse("frontend:calendar_list"))
+
+
+class CalendarMonthTests(TestCase):
+    def setUp(self):
+        self.march = CalendarEvent.objects.create(
+            title="Maerz-Wartung", category=CalendarEvent.Category.MAINTENANCE,
+            start=timezone.make_aware(datetime(2026, 3, 15, 10, 0)))
+        self.july = CalendarEvent.objects.create(
+            title="Juli-Schulung", category=CalendarEvent.Category.TRAINING,
+            start=timezone.make_aware(datetime(2026, 7, 20, 9, 0)))
+
+    def test_renders_and_shows_only_events_of_month(self):
+        response = self.client.get(
+            reverse("frontend:calendar_month"), {"year": 2026, "month": 3})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Maerz-Wartung")
+        self.assertNotContains(response, "Juli-Schulung")
+
+    def test_month_navigation_params(self):
+        response = self.client.get(
+            reverse("frontend:calendar_month"), {"year": 2026, "month": 3})
+        self.assertContains(response, "year=2026&amp;month=2")   # Voriger
+        self.assertContains(response, "year=2026&amp;month=4")   # Nächster
+
+    def test_year_boundary_navigation(self):
+        response = self.client.get(
+            reverse("frontend:calendar_month"), {"year": 2026, "month": 12})
+        self.assertContains(response, "year=2027&amp;month=1")   # rollt ins neue Jahr
+        self.assertContains(response, "year=2026&amp;month=11")
+
+    def test_invalid_month_falls_back(self):
+        response = self.client.get(reverse("frontend:calendar_month"), {"month": "13"})
+        self.assertEqual(response.status_code, 200)
+
+    def test_toggle_links_to_list(self):
+        response = self.client.get(reverse("frontend:calendar_month"))
         self.assertContains(response, reverse("frontend:calendar_list"))

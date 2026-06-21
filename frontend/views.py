@@ -1,3 +1,6 @@
+import calendar as _calendar
+from datetime import date, datetime, time, timedelta
+
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import F, ProtectedError, Q
@@ -869,6 +872,62 @@ def calendar_list(request):
         "has_filters": bool(q or category or scope != "upcoming"),
     }
     return render(request, "frontend/calendar_list.html", context)
+
+
+def calendar_month(request):
+    """Kalender als Monatsraster (reine CSS-Tabelle, kein JavaScript).
+
+    Monat über GET (?year=&month=) wählbar; Vor/Zurück per Server-Roundtrip.
+    Termine erscheinen an ihrem Starttag. Ergänzt die Listenansicht.
+    """
+    today = timezone.localdate()
+    try:
+        year = int(request.GET.get("year", today.year))
+        month = int(request.GET.get("month", today.month))
+    except (TypeError, ValueError):
+        year, month = today.year, today.month
+    if not (1 <= month <= 12):
+        year, month = today.year, today.month
+
+    # Volle Wochen (Montag–Sonntag) inkl. Rand-Tage der Nachbarmonate.
+    weeks_dates = _calendar.Calendar(firstweekday=0).monthdatescalendar(year, month)
+    grid_start, grid_end = weeks_dates[0][0], weeks_dates[-1][-1]
+
+    # Termine im Rasterbereich; Datetime-Grenzen (kein CONVERT_TZ nötig).
+    start_dt = timezone.make_aware(datetime.combine(grid_start, time.min))
+    end_dt = timezone.make_aware(datetime.combine(grid_end + timedelta(days=1), time.min))
+    events = (
+        CalendarEvent.objects
+        .select_related("responsible")
+        .filter(start__gte=start_dt, start__lt=end_dt)
+        .order_by("start")
+    )
+    by_day = {}
+    for event in events:
+        by_day.setdefault(timezone.localdate(event.start), []).append(event)
+
+    weeks = [
+        [{
+            "date": d,
+            "in_month": d.month == month,
+            "is_today": d == today,
+            "events": by_day.get(d, []),
+        } for d in week]
+        for week in weeks_dates
+    ]
+
+    prev_year, prev_month = (year - 1, 12) if month == 1 else (year, month - 1)
+    next_year, next_month = (year + 1, 1) if month == 12 else (year, month + 1)
+
+    context = {
+        "page_title": _("Kalender"),
+        "active_section": "user",
+        "weeks": weeks,
+        "month_date": date(year, month, 1),
+        "prev_params": f"year={prev_year}&month={prev_month}",
+        "next_params": f"year={next_year}&month={next_month}",
+    }
+    return render(request, "frontend/calendar_month.html", context)
 
 
 def sample_create(request):
