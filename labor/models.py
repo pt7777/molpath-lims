@@ -607,3 +607,58 @@ class CalendarEvent(models.Model):
 
     def __str__(self):
         return self.title
+
+
+# =====================================================================
+#  Bestand: Bewegungshistorie
+# =====================================================================
+
+class StockMovement(models.Model):
+    """Einzelne Bestandsbewegung eines Reagenzes (Zu- oder Abgang).
+
+    Ersetzt die bloße Mutation von `Reagent.current_stock` durch eine
+    nachvollziehbare Historie: jede Anpassung legt zusaetzlich eine Zeile hier
+    an. `quantity` ist immer positiv; die Richtung steckt in `movement_type`,
+    die bestandswirksame (vorzeichenbehaftete) Menge liefert `signed_quantity`.
+    Pflege im Frontend (Bestand anpassen); im Admin als Log einsehbar.
+    """
+
+    class MovementType(models.TextChoices):
+        IN = "IN", "Zugang"
+        OUT = "OUT", "Abgang"
+
+    movement_id = models.AutoField(primary_key=True)
+    reagent = models.ForeignKey(
+        Reagent, on_delete=models.PROTECT, related_name="movements",
+        db_column="article_number",
+    )
+    movement_type = models.CharField(max_length=3, choices=MovementType.choices)
+    quantity = models.IntegerField(validators=[MinValueValidator(1)])
+    note = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    performed_by = models.ForeignKey(
+        Employee, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="stock_movements", db_column="performed_by",
+    )
+
+    class Meta:
+        db_table = "STOCK_MOVEMENT"
+        verbose_name = "Bestandsbewegung"
+        verbose_name_plural = "Bestandsbewegungen"
+        constraints = [
+            models.CheckConstraint(
+                name="chk_stockmovement_quantity_positive",
+                condition=Q(quantity__gt=0),
+            ),
+        ]
+
+    def __str__(self):
+        sign = "+" if self.movement_type == self.MovementType.IN else "-"
+        return f"{self.reagent_id}: {sign}{self.quantity}"
+
+    @property
+    def signed_quantity(self):
+        """Bestandswirksame Menge (Zugang positiv, Abgang negativ)."""
+        if self.movement_type == self.MovementType.IN:
+            return self.quantity
+        return -self.quantity

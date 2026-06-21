@@ -5,7 +5,7 @@ from .models import (
     Patient, Diagnosis, Device, Employee, Method, Panel,
     Reagent, ReagentLot, SequencingRun, Sample, ProcessStep,
     Sectioning, Isolation, LibraryPrep, SequencingLoading, UsesReagent,
-    Document, CalendarEvent,
+    Document, CalendarEvent, StockMovement,
 )
 
 
@@ -131,3 +131,11 @@ class CalendarEventAdmin(ModelAdmin):
     list_display = ("title", "category", "start", "end", "all_day", "location", "responsible")
     list_filter = ("category", "start")
     search_fields = ("title", "description", "location")
+
+
+# Bestand: Bewegungshistorie
+@admin.register(StockMovement)
+class StockMovementAdmin(ModelAdmin):
+    list_display = ("reagent", "movement_type", "quantity", "performed_by", "created_at")
+    list_filter = ("movement_type", "created_at")
+    search_fields = ("reagent__article_number", "reagent__reagent_name", "note")
