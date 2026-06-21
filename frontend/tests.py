@@ -849,6 +849,30 @@ class DocumentTests(TestCase):
         response = self.client.get(reverse("frontend:user_area"))
         self.assertContains(response, reverse("frontend:document_list"))
 
+    def test_list_has_upload_action(self):
+        response = self.client.get(reverse("frontend:document_list"))
+        self.assertContains(response, reverse("frontend:document_create"))
+
+    def test_upload_form_renders(self):
+        response = self.client.get(reverse("frontend:document_create"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'enctype="multipart/form-data"')
+        self.assertContains(response, 'type="file"')
+
+    def test_upload_document(self):
+        file = SimpleUploadedFile("neu.txt", b"inhalt", content_type="text/plain")
+        response = self.client.post(reverse("frontend:document_create"), {
+            "title": "Neue SOP", "category": Document.Category.SOP,
+            "description": "", "uploaded_by": self.emp.pk, "file": file})
+        self.assertRedirects(response, reverse("frontend:document_list"))
+        self.assertTrue(Document.objects.filter(title="Neue SOP").exists())
+
+    def test_upload_requires_file(self):
+        response = self.client.post(reverse("frontend:document_create"), {
+            "title": "Ohne Datei", "category": Document.Category.SOP})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Document.objects.filter(title="Ohne Datei").exists())
+
 
 class CalendarTests(TestCase):
     def setUp(self):

@@ -15,8 +15,8 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
 from labor.models import (
-    Device, Isolation, LibraryPrep, Patient, Reagent, ReagentLot, Sample,
-    Sectioning, SequencingLoading,
+    Device, Document, Isolation, LibraryPrep, Patient, Reagent, ReagentLot,
+    Sample, Sectioning, SequencingLoading,
 )
 
 
@@ -249,3 +249,14 @@ class SequencingLoadingForm(forms.ModelForm):
             if value is not None and value < 0:
                 self.add_error(field, _("Wert darf nicht negativ sein."))
         return cleaned
+
+
+class DocumentForm(forms.ModelForm):
+    """Upload eines Dokuments im Frontend (sonst nur über den Admin).
+
+    `file` ist Pflicht; `uploaded_by` (Mitarbeiter) ist optional. `uploaded_at`
+    wird automatisch gesetzt (auto_now_add).
+    """
+    class Meta:
+        model = Document
+        fields = ["title", "category", "description", "file", "uploaded_by"]

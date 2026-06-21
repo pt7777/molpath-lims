@@ -858,3 +858,21 @@ msgstr "Device %(name)s was deleted."
 
 msgid "Charge %(name)s wurde gelöscht."
 msgstr "Lot %(name)s was deleted."
+
+msgid "Dokument hochladen"
+msgstr "Upload document"
+
+msgid "Dokumentdaten"
+msgstr "Document details"
+
+msgid "Beschreibung"
+msgstr "Description"
+
+msgid "Datei"
+msgstr "File"
+
+msgid "Hochladen"
+msgstr "Upload"
+
+msgid "Dokument %(title)s wurde hochgeladen."
+msgstr "Document %(title)s was uploaded."

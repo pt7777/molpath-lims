@@ -17,8 +17,9 @@ from labor.models import (
 )
 
 from .forms import (
-    DeviceForm, IsolationForm, LibraryPrepForm, ReagentForm, ReagentLotForm,
-    SampleForm, SectioningForm, SequencingLoadingForm, StockAdjustForm,
+    DeviceForm, DocumentForm, IsolationForm, LibraryPrepForm, ReagentForm,
+    ReagentLotForm, SampleForm, SectioningForm, SequencingLoadingForm,
+    StockAdjustForm,
 )
 
 # Reihenfolge der Workflow-Stufen (für die Bestimmung der weitesten erreichten Stufe).
@@ -1050,6 +1051,28 @@ def document_list(request):
         "has_filters": bool(q or category),
     }
     return render(request, "frontend/document_list.html", context)
+
+
+def document_create(request):
+    """Dokument im Frontend hochladen (sonst nur über den Admin).
+
+    Mehrteiliges Formular (Datei-Upload); `uploaded_by` (Mitarbeiter) optional.
+    """
+    form = DocumentForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        doc = form.save()
+        messages.success(request, _("Dokument %(title)s wurde hochgeladen.") % {"title": doc.title})
+        return redirect("frontend:document_list")
+    context = {
+        "page_title": _("Dokument hochladen"),
+        "active_section": "user",
+        "form": form,
+        "category_options": [
+            {"value": code, "label": label} for code, label in Document.Category.choices
+        ],
+        "employee_options": _employee_options(),
+    }
+    return render(request, "frontend/document_form.html", context)
 
 
 def calendar_list(request):
