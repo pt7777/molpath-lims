@@ -23,6 +23,7 @@ urlpatterns = [
     path("bestand/reagenzien/neu/", views.reagent_create, name="reagent_create"),
     path("bestand/reagenzien/<str:pk>/bearbeiten/", views.reagent_edit, name="reagent_edit"),
     path("bestand/reagenzien/<str:pk>/bestand/", views.reagent_adjust_stock, name="reagent_adjust_stock"),
+    path("bestand/chargen/", views.reagent_lot_list, name="reagent_lot_list"),
     path("bestand/geraete/", views.device_list, name="device_list"),
     path("bestand/geraete/neu/", views.device_create, name="device_create"),
     path("bestand/geraete/<str:pk>/bearbeiten/", views.device_edit, name="device_edit"),

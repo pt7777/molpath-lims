@@ -3,7 +3,7 @@ from datetime import date, datetime, time, timedelta
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import F, ProtectedError, Q
+from django.db.models import F, ProtectedError, Q, Sum
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 
 from labor.models import (
     CalendarEvent, Device, Diagnosis, Document, Employee, ProcessStep, Reagent,
-    Sample, Sectioning, SequencingRun,
+    ReagentLot, Sample, Sectioning, SequencingRun,
 )
 
 from .forms import (
@@ -535,14 +535,33 @@ def _paginate(request, queryset, per_page=20):
     return page_obj, params.urlencode(), page_label
 
 
+# Fenster (Tage), innerhalb dessen eine Charge als „läuft bald ab" gilt.
+_EXPIRY_SOON_DAYS = 30
+
+
+def _lot_expiry_status(expiry_date, today, soon):
+    """Ablaufstatus einer Charge: '' (kein Datum) / valid / expiring / expired."""
+    if not expiry_date:
+        return ""
+    if expiry_date < today:
+        return "expired"
+    if expiry_date <= soon:
+        return "expiring"
+    return "valid"
+
+
 def inventory_overview(request):
-    """Bestandsübersicht: Reagenzien und Geräte mit Kennzahlen (Geräte- & Reagenzienbereich)."""
+    """Bestandsübersicht: Reagenzien, Geräte und Chargen mit Kennzahlen."""
+    today = timezone.localdate()
+    soon = today + timedelta(days=_EXPIRY_SOON_DAYS)
     context = {
         "page_title": _("Geräte & Reagenzien"),
         "active_section": "inventory",
         "reagent_count": Reagent.objects.count(),
         "device_count": Device.objects.count(),
+        "lot_count": ReagentLot.objects.count(),
         "low_reagents": Reagent.objects.filter(current_stock__lt=F("minimum_stock")).count(),
+        "expiring_lots": ReagentLot.objects.filter(expiry_date__lte=soon).count(),
     }
     return render(request, "frontend/inventory.html", context)
 
@@ -699,6 +718,69 @@ def device_edit(request, pk):
         "device": device,
     }
     return render(request, "frontend/device_form.html", context)
+
+
+def reagent_lot_list(request):
+    """Chargenliste (ReagentLot): Ablaufstatus und dokumentierter Verbrauch je Charge.
+
+    Suche (Charge/Reagenz/Artikelnummer), Status-Filter (läuft bald ab/abgelaufen)
+    und – via `?article=` aus der Reagenzienliste – Eingrenzung auf ein Reagenz.
+    Verbrauch wird annotiert (Summe der `UsesReagent`-Mengen), um N+1 zu vermeiden.
+    """
+    q = request.GET.get("q", "").strip()
+    status = request.GET.get("status", "")
+    article = request.GET.get("article", "").strip()
+
+    today = timezone.localdate()
+    soon = today + timedelta(days=_EXPIRY_SOON_DAYS)
+
+    lots = (
+        ReagentLot.objects
+        .select_related("article")
+        .annotate(consumed_total=Sum("usages__quantity_used"))
+    )
+    if q:
+        lots = lots.filter(
+            Q(lot_id__icontains=q)
+            | Q(article__article_number__icontains=q)
+            | Q(article__reagent_name__icontains=q)
+        )
+    reagent = None
+    if article:
+        lots = lots.filter(article__article_number=article)
+        reagent = Reagent.objects.filter(pk=article).first()
+    if status == "expired":
+        lots = lots.filter(expiry_date__lt=today)
+    elif status == "expiring":
+        lots = lots.filter(expiry_date__gte=today, expiry_date__lte=soon)
+    lots = lots.order_by(F("expiry_date").asc(nulls_last=True), "lot_id")
+
+    page_obj, querystring, page_label = _paginate(request, lots)
+    lot_rows = [{
+        "lot": lot,
+        "expiry_status": _lot_expiry_status(lot.expiry_date, today, soon),
+        "consumed": lot.consumed_total or 0,
+    } for lot in page_obj]
+
+    context = {
+        "page_title": _("Chargen"),
+        "active_section": "inventory",
+        "page_obj": page_obj,
+        "lot_rows": lot_rows,
+        "querystring": querystring,
+        "page_label": page_label,
+        "q": q,
+        "status": status,
+        "article": article,
+        "reagent": reagent,
+        "status_options": [
+            {"value": "", "label": _("Alle")},
+            {"value": "expiring", "label": _("Läuft bald ab")},
+            {"value": "expired", "label": _("Abgelaufen")},
+        ],
+        "has_filters": bool(q or status or article),
+    }
+    return render(request, "frontend/reagent_lot_list.html", context)
 
 
 def user_area(request):

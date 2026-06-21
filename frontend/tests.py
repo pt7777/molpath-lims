@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from labor.models import (
     CalendarEvent, Device, Diagnosis, Document, Employee, Isolation,
-    LibraryPrep, Patient, ProcessStep, Reagent, Sample, Sectioning,
+    LibraryPrep, Patient, ProcessStep, Reagent, ReagentLot, Sample, Sectioning,
     SequencingLoading, SequencingRun,
 )
 
@@ -937,3 +937,67 @@ class CalendarMonthTests(TestCase):
     def test_toggle_links_to_list(self):
         response = self.client.get(reverse("frontend:calendar_month"))
         self.assertContains(response, reverse("frontend:calendar_list"))
+
+
+class ReagentLotTests(TestCase):
+    def setUp(self):
+        self.reagent = Reagent.objects.create(
+            article_number="ART-1", reagent_name="Puffer X", unit="ml",
+            current_stock=10, minimum_stock=2)
+        self.other = Reagent.objects.create(
+            article_number="ART-2", reagent_name="Enzym Y", unit="µl",
+            current_stock=5, minimum_stock=1)
+        today = timezone.localdate()
+        self.expired = ReagentLot.objects.create(
+            lot_id="LOT-EXP", article=self.reagent, expiry_date=today - timedelta(days=5))
+        self.soon = ReagentLot.objects.create(
+            lot_id="LOT-SOON", article=self.reagent, expiry_date=today + timedelta(days=10))
+        self.valid = ReagentLot.objects.create(
+            lot_id="LOT-OK", article=self.reagent, expiry_date=today + timedelta(days=200))
+        self.nodate = ReagentLot.objects.create(lot_id="LOT-ND", article=self.other)
+
+    def test_empty_state(self):
+        ReagentLot.objects.all().delete()
+        response = self.client.get(reverse("frontend:reagent_lot_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Keine Chargen gefunden.")
+
+    def test_list_shows_lots_and_expiry_status(self):
+        response = self.client.get(reverse("frontend:reagent_lot_list"))
+        self.assertContains(response, "LOT-EXP")
+        self.assertContains(response, "LOT-OK")
+        self.assertContains(response, "Abgelaufen")
+        self.assertContains(response, "Läuft bald ab")
+        self.assertContains(response, "Gültig")
+
+    def test_filter_expired(self):
+        response = self.client.get(reverse("frontend:reagent_lot_list"), {"status": "expired"})
+        self.assertContains(response, "LOT-EXP")
+        self.assertNotContains(response, "LOT-SOON")
+        self.assertNotContains(response, "LOT-OK")
+
+    def test_filter_expiring(self):
+        response = self.client.get(reverse("frontend:reagent_lot_list"), {"status": "expiring"})
+        self.assertContains(response, "LOT-SOON")
+        self.assertNotContains(response, "LOT-EXP")
+        self.assertNotContains(response, "LOT-OK")
+
+    def test_article_filter_scopes_to_reagent(self):
+        response = self.client.get(reverse("frontend:reagent_lot_list"), {"article": "ART-2"})
+        self.assertContains(response, "LOT-ND")
+        self.assertNotContains(response, "LOT-EXP")
+        self.assertContains(response, "Enzym Y")          # Kopf „Chargen für …"
+
+    def test_search_by_lot_id(self):
+        response = self.client.get(reverse("frontend:reagent_lot_list"), {"q": "LOT-OK"})
+        self.assertContains(response, "LOT-OK")
+        self.assertNotContains(response, "LOT-EXP")
+
+    def test_hub_shows_lot_count_and_warning(self):
+        response = self.client.get(reverse("frontend:inventory"))
+        self.assertContains(response, reverse("frontend:reagent_lot_list"))
+        self.assertContains(response, "ablaufend/abgelaufen")   # abgelaufen + bald ablaufend
+
+    def test_reagent_list_links_to_lots(self):
+        response = self.client.get(reverse("frontend:reagent_list"))
+        self.assertContains(response, reverse("frontend:reagent_lot_list") + "?article=ART-1")

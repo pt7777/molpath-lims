@@ -765,3 +765,39 @@ msgstr "Previous month"
 
 msgid "Nächster Monat"
 msgstr "Next month"
+
+msgid "Chargen"
+msgstr "Lots"
+
+msgid "Ablauf"
+msgstr "Expiry"
+
+msgid "Ablaufstatus"
+msgstr "Expiry status"
+
+msgid "Verbrauch"
+msgstr "Consumption"
+
+msgid "Reagenz"
+msgstr "Reagent"
+
+msgid "Läuft bald ab"
+msgstr "Expiring soon"
+
+msgid "Abgelaufen"
+msgstr "Expired"
+
+msgid "Gültig"
+msgstr "Valid"
+
+msgid "Keine Chargen gefunden."
+msgstr "No lots found."
+
+msgid "Charge, Reagenz oder Artikelnummer"
+msgstr "Lot, reagent or article number"
+
+msgid "Chargen für %(name)s"
+msgstr "Lots for %(name)s"
+
+msgid "ablaufend/abgelaufen"
+msgstr "expiring/expired"

@@ -59,7 +59,8 @@
                 {% endif %}
             </td>
             <td class="px-4 py-3 text-right whitespace-nowrap">
-                <a href="{% url 'frontend:reagent_adjust_stock' r.pk %}" class="text-sm font-medium text-brand hover:underline dark:text-sky-400">{% translate "Bestand" %}</a>
+                <a href="{% url 'frontend:reagent_lot_list' %}?article={{ r.pk|urlencode }}" class="text-sm font-medium text-brand hover:underline dark:text-sky-400">{% translate "Chargen" %}</a>
+                <a href="{% url 'frontend:reagent_adjust_stock' r.pk %}" class="ml-3 text-sm font-medium text-brand hover:underline dark:text-sky-400">{% translate "Bestand" %}</a>
                 <a href="{% url 'frontend:reagent_edit' r.pk %}" class="ml-3 text-sm font-medium text-slate-600 hover:underline dark:text-slate-300">{% translate "Bearbeiten" %}</a>
             </td>
         </tr>
