@@ -62,6 +62,7 @@
                 <a href="{% url 'frontend:reagent_lot_list' %}?article={{ r.pk|urlencode }}" class="text-sm font-medium text-brand hover:underline dark:text-sky-400">{% translate "Chargen" %}</a>
                 <a href="{% url 'frontend:reagent_adjust_stock' r.pk %}" class="ml-3 text-sm font-medium text-brand hover:underline dark:text-sky-400">{% translate "Bestand" %}</a>
                 <a href="{% url 'frontend:reagent_edit' r.pk %}" class="ml-3 text-sm font-medium text-slate-600 hover:underline dark:text-slate-300">{% translate "Bearbeiten" %}</a>
+                <a href="{% url 'frontend:reagent_delete' r.pk %}" class="ml-3 text-sm font-medium text-red-600 hover:underline dark:text-red-400">{% translate "Löschen" %}</a>
             </td>
         </tr>
         {% endfor %}

@@ -825,3 +825,36 @@ msgstr "Lot %(id)s was created."
 
 msgid "Charge %(id)s wurde aktualisiert."
 msgstr "Lot %(id)s was updated."
+
+msgid "Reagenz löschen"
+msgstr "Delete reagent"
+
+msgid "Gerät löschen"
+msgstr "Delete device"
+
+msgid "Charge löschen"
+msgstr "Delete lot"
+
+msgid "Endgültig löschen"
+msgstr "Delete permanently"
+
+msgid "Soll %(name)s wirklich gelöscht werden? Dies kann nicht rückgängig gemacht werden."
+msgstr "Really delete %(name)s? This cannot be undone."
+
+msgid "Reagenz %(name)s kann nicht gelöscht werden, da Chargen darauf verweisen."
+msgstr "Reagent %(name)s cannot be deleted because lots reference it."
+
+msgid "Gerät %(name)s kann nicht gelöscht werden, da es von Sequenzierläufen verwendet wird."
+msgstr "Device %(name)s cannot be deleted because it is used by sequencing runs."
+
+msgid "Charge %(name)s kann nicht gelöscht werden, da Verbrauch dokumentiert ist."
+msgstr "Lot %(name)s cannot be deleted because consumption is documented."
+
+msgid "Reagenz %(name)s wurde gelöscht."
+msgstr "Reagent %(name)s was deleted."
+
+msgid "Gerät %(name)s wurde gelöscht."
+msgstr "Device %(name)s was deleted."
+
+msgid "Charge %(name)s wurde gelöscht."
+msgstr "Lot %(name)s was deleted."

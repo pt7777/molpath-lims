@@ -71,6 +71,7 @@
             <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.consumed }} {{ row.lot.article.unit }}</td>
             <td class="px-4 py-3 text-right whitespace-nowrap">
                 <a href="{% url 'frontend:reagent_lot_edit' row.lot.pk %}" class="text-sm font-medium text-slate-600 hover:underline dark:text-slate-300">{% translate "Bearbeiten" %}</a>
+                <a href="{% url 'frontend:reagent_lot_delete' row.lot.pk %}" class="ml-3 text-sm font-medium text-red-600 hover:underline dark:text-red-400">{% translate "Löschen" %}</a>
             </td>
         </tr>
         {% endfor %}

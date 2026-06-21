@@ -51,6 +51,7 @@
             <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ d.purchase_date|date:"d.m.Y"|default:"—" }}</td>
             <td class="px-4 py-3 text-right whitespace-nowrap">
                 <a href="{% url 'frontend:device_edit' d.pk %}" class="text-sm font-medium text-slate-600 hover:underline dark:text-slate-300">{% translate "Bearbeiten" %}</a>
+                <a href="{% url 'frontend:device_delete' d.pk %}" class="ml-3 text-sm font-medium text-red-600 hover:underline dark:text-red-400">{% translate "Löschen" %}</a>
             </td>
         </tr>
         {% endfor %}

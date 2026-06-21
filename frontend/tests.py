@@ -11,7 +11,7 @@ from django.utils import timezone
 from labor.models import (
     CalendarEvent, Device, Diagnosis, Document, Employee, Isolation,
     LibraryPrep, Patient, ProcessStep, Reagent, ReagentLot, Sample, Sectioning,
-    SequencingLoading, SequencingRun,
+    SequencingLoading, SequencingRun, UsesReagent,
 )
 
 
@@ -1054,3 +1054,85 @@ class ReagentLotWriteTests(TestCase):
         response = self.client.get(reverse("frontend:reagent_lot_list"))
         self.assertContains(response, reverse("frontend:reagent_lot_create"))
         self.assertContains(response, reverse("frontend:reagent_lot_edit", args=["LOT-1"]))
+
+
+class InventoryDeleteTests(TestCase):
+    def setUp(self):
+        self.reagent = Reagent.objects.create(
+            article_number="ART-1", reagent_name="Puffer X", unit="ml",
+            current_stock=10, minimum_stock=2)
+        self.device = Device.objects.create(
+            inventory_number="DEV-1", device_name="NextSeq 550")
+        self.lot = ReagentLot.objects.create(lot_id="LOT-1", article=self.reagent)
+
+    # --- Reagenz ---
+    def test_reagent_delete_blocked_page_hides_button(self):
+        # Reagenz hat eine Charge -> geschützt
+        response = self.client.get(reverse("frontend:reagent_delete", args=["ART-1"]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "kann nicht gelöscht werden")
+        self.assertNotContains(response, "Endgültig löschen")
+
+    def test_reagent_delete_blocked_post_keeps_object(self):
+        response = self.client.post(reverse("frontend:reagent_delete", args=["ART-1"]))
+        self.assertRedirects(response, reverse("frontend:reagent_list"))
+        self.assertTrue(Reagent.objects.filter(pk="ART-1").exists())
+
+    def test_reagent_delete_success(self):
+        Reagent.objects.create(
+            article_number="ART-FREE", reagent_name="Frei", unit="ml",
+            current_stock=1, minimum_stock=0)
+        confirm = self.client.get(reverse("frontend:reagent_delete", args=["ART-FREE"]))
+        self.assertContains(confirm, "Endgültig löschen")
+        response = self.client.post(reverse("frontend:reagent_delete", args=["ART-FREE"]))
+        self.assertRedirects(response, reverse("frontend:reagent_list"))
+        self.assertFalse(Reagent.objects.filter(pk="ART-FREE").exists())
+
+    # --- Gerät ---
+    def test_device_delete_success(self):
+        confirm = self.client.get(reverse("frontend:device_delete", args=["DEV-1"]))
+        self.assertContains(confirm, "Endgültig löschen")
+        response = self.client.post(reverse("frontend:device_delete", args=["DEV-1"]))
+        self.assertRedirects(response, reverse("frontend:device_list"))
+        self.assertFalse(Device.objects.filter(pk="DEV-1").exists())
+
+    def test_device_delete_blocked_by_run(self):
+        SequencingRun.objects.create(
+            run_id="RUN-1", run_date=date(2026, 1, 1), device=self.device)
+        response = self.client.post(reverse("frontend:device_delete", args=["DEV-1"]))
+        self.assertRedirects(response, reverse("frontend:device_list"))
+        self.assertTrue(Device.objects.filter(pk="DEV-1").exists())
+
+    # --- Charge ---
+    def test_lot_delete_success(self):
+        response = self.client.post(reverse("frontend:reagent_lot_delete", args=["LOT-1"]))
+        self.assertRedirects(response, reverse("frontend:reagent_lot_list"))
+        self.assertFalse(ReagentLot.objects.filter(pk="LOT-1").exists())
+
+    def test_lot_delete_blocked_by_usage(self):
+        emp = Employee.objects.create(initials="AB", last_name="Beispiel", first_name="Anna")
+        diag = Diagnosis.objects.create(diagnosis_name="TestDiag")
+        pat = Patient.objects.create(
+            patient_id="P1", last_name="Mustermann", first_name="Erika", birth_date=date(1980, 1, 1))
+        sample = Sample.objects.create(
+            hist_sample_id="H1", internal_id="NGS-1", entry_date=date(2026, 1, 1),
+            material_type="FFPE", tumor_content=Decimal("30"), patient=pat, diagnosis=diag)
+        step = Sectioning.objects.create(
+            sample=sample, step_date=date(2026, 1, 2), initials=emp, section_count=3)
+        UsesReagent.objects.create(
+            process_step=step, lot=self.lot, quantity_used=Decimal("1.0"), unit="ml")
+        response = self.client.post(reverse("frontend:reagent_lot_delete", args=["LOT-1"]))
+        self.assertRedirects(response, reverse("frontend:reagent_lot_list"))
+        self.assertTrue(ReagentLot.objects.filter(pk="LOT-1").exists())
+        self.assertEqual(UsesReagent.objects.count(), 1)
+
+    def test_lists_have_delete_actions(self):
+        self.assertContains(
+            self.client.get(reverse("frontend:reagent_list")),
+            reverse("frontend:reagent_delete", args=["ART-1"]))
+        self.assertContains(
+            self.client.get(reverse("frontend:device_list")),
+            reverse("frontend:device_delete", args=["DEV-1"]))
+        self.assertContains(
+            self.client.get(reverse("frontend:reagent_lot_list")),
+            reverse("frontend:reagent_lot_delete", args=["LOT-1"]))

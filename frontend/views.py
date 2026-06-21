@@ -685,6 +685,39 @@ def reagent_adjust_stock(request, pk):
     return render(request, "frontend/reagent_stock_form.html", context)
 
 
+def reagent_delete(request, pk):
+    """Löscht ein Reagenz nach Bestätigung; durch Chargen referenzierte sind geschützt."""
+    reagent = get_object_or_404(Reagent, pk=pk)
+    blocked = reagent.lots.exists()
+    protected_message = _(
+        "Reagenz %(name)s kann nicht gelöscht werden, da Chargen darauf verweisen."
+    ) % {"name": reagent.reagent_name}
+
+    if request.method == "POST":
+        if not blocked:
+            try:
+                reagent.delete()
+                messages.success(
+                    request, _("Reagenz %(name)s wurde gelöscht.") % {"name": reagent.reagent_name})
+                return redirect("frontend:reagent_list")
+            except ProtectedError:
+                pass
+        messages.error(request, protected_message)
+        return redirect("frontend:reagent_list")
+
+    context = {
+        "page_title": _("Reagenz löschen"),
+        "active_section": "inventory",
+        "heading": _("Reagenz löschen"),
+        "object_name": reagent.reagent_name,
+        "cancel_url": reverse("frontend:reagent_list"),
+        "back_label": _("Reagenzien"),
+        "action_url": reverse("frontend:reagent_delete", args=[reagent.pk]),
+        "blocker_message": protected_message if blocked else "",
+    }
+    return render(request, "frontend/confirm_delete.html", context)
+
+
 def device_create(request):
     """Legt ein neues Gerät an (Bestandsverwaltung)."""
     form = DeviceForm(request.POST or None)
@@ -718,6 +751,39 @@ def device_edit(request, pk):
         "device": device,
     }
     return render(request, "frontend/device_form.html", context)
+
+
+def device_delete(request, pk):
+    """Löscht ein Gerät nach Bestätigung; durch Sequenzierläufe referenzierte sind geschützt."""
+    device = get_object_or_404(Device, pk=pk)
+    blocked = device.runs.exists()
+    protected_message = _(
+        "Gerät %(name)s kann nicht gelöscht werden, da es von Sequenzierläufen verwendet wird."
+    ) % {"name": device.device_name}
+
+    if request.method == "POST":
+        if not blocked:
+            try:
+                device.delete()
+                messages.success(
+                    request, _("Gerät %(name)s wurde gelöscht.") % {"name": device.device_name})
+                return redirect("frontend:device_list")
+            except ProtectedError:
+                pass
+        messages.error(request, protected_message)
+        return redirect("frontend:device_list")
+
+    context = {
+        "page_title": _("Gerät löschen"),
+        "active_section": "inventory",
+        "heading": _("Gerät löschen"),
+        "object_name": device.device_name,
+        "cancel_url": reverse("frontend:device_list"),
+        "back_label": _("Geräte"),
+        "action_url": reverse("frontend:device_delete", args=[device.pk]),
+        "blocker_message": protected_message if blocked else "",
+    }
+    return render(request, "frontend/confirm_delete.html", context)
 
 
 def reagent_lot_list(request):
@@ -833,6 +899,39 @@ def reagent_lot_edit(request, pk):
         "reagent_options": _reagent_options(),
     }
     return render(request, "frontend/reagent_lot_form.html", context)
+
+
+def reagent_lot_delete(request, pk):
+    """Löscht eine Charge nach Bestätigung; bei dokumentiertem Verbrauch geschützt."""
+    lot = get_object_or_404(ReagentLot, pk=pk)
+    blocked = lot.usages.exists()
+    protected_message = _(
+        "Charge %(name)s kann nicht gelöscht werden, da Verbrauch dokumentiert ist."
+    ) % {"name": lot.lot_id}
+
+    if request.method == "POST":
+        if not blocked:
+            try:
+                lot.delete()
+                messages.success(
+                    request, _("Charge %(name)s wurde gelöscht.") % {"name": lot.lot_id})
+                return redirect("frontend:reagent_lot_list")
+            except ProtectedError:
+                pass
+        messages.error(request, protected_message)
+        return redirect("frontend:reagent_lot_list")
+
+    context = {
+        "page_title": _("Charge löschen"),
+        "active_section": "inventory",
+        "heading": _("Charge löschen"),
+        "object_name": lot.lot_id,
+        "cancel_url": reverse("frontend:reagent_lot_list"),
+        "back_label": _("Chargen"),
+        "action_url": reverse("frontend:reagent_lot_delete", args=[lot.pk]),
+        "blocker_message": protected_message if blocked else "",
+    }
+    return render(request, "frontend/confirm_delete.html", context)
 
 
 def user_area(request):
