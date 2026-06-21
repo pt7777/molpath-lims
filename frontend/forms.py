@@ -15,8 +15,8 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
 from labor.models import (
-    Device, Document, Isolation, LibraryPrep, Patient, Reagent, ReagentLot,
-    Sample, Sectioning, SequencingLoading,
+    Device, Document, Employee, Isolation, LibraryPrep, Patient, Reagent,
+    ReagentLot, Sample, Sectioning, SequencingLoading,
 )
 
 
@@ -260,3 +260,25 @@ class DocumentForm(forms.ModelForm):
     class Meta:
         model = Document
         fields = ["title", "category", "description", "file", "uploaded_by"]
+
+
+class EmployeeForm(forms.ModelForm):
+    """Anlegen/Bearbeiten eines Mitarbeiters (Nutzerbereich).
+
+    `initials` (Primärschlüssel) wird beim Bearbeiten in der View per `disabled`
+    festgesetzt und beim Anlegen auf Eindeutigkeit geprüft (gleiches Muster wie
+    Reagent/Device). `active` steuert die (De-)Aktivierung; Mitarbeiter werden
+    nicht gelöscht (durch Prozessschritte u. a. geschützt), sondern deaktiviert.
+    """
+    # Explizit nicht required: unchecked = inaktiv ist ein gültiger Zustand.
+    active = forms.BooleanField(required=False)
+
+    class Meta:
+        model = Employee
+        fields = ["initials", "last_name", "first_name", "email", "active"]
+
+    def clean_initials(self):
+        value = self.cleaned_data["initials"]
+        if self.instance._state.adding and Employee.objects.filter(pk=value).exists():
+            raise forms.ValidationError(_("Dieses Kürzel ist bereits vergeben."))
+        return value

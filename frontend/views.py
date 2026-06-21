@@ -1,5 +1,6 @@
 import calendar as _calendar
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.core.paginator import Paginator
@@ -17,9 +18,9 @@ from labor.models import (
 )
 
 from .forms import (
-    DeviceForm, DocumentForm, IsolationForm, LibraryPrepForm, ReagentForm,
-    ReagentLotForm, SampleForm, SectioningForm, SequencingLoadingForm,
-    StockAdjustForm,
+    DeviceForm, DocumentForm, EmployeeForm, IsolationForm, LibraryPrepForm,
+    ReagentForm, ReagentLotForm, SampleForm, SectioningForm,
+    SequencingLoadingForm, StockAdjustForm,
 )
 
 # Reihenfolge der Workflow-Stufen (für die Bestimmung der weitesten erreichten Stufe).
@@ -418,6 +419,42 @@ def station_library_prep(request):
     return render(request, "frontend/station_library_prep.html", context)
 
 
+def _parse_decimal(raw):
+    """Wandelt einen Roh-Eingabewert in Decimal um (None bei leer/ungültig)."""
+    if raw is None:
+        return None
+    raw = str(raw).strip().replace(",", ".")
+    if not raw:
+        return None
+    try:
+        return Decimal(raw)
+    except InvalidOperation:
+        return None
+
+
+def _library_prep_volumes(calc):
+    """DNA-/H2O-Volumen aus Konzentration, Ziel-Input und Zielvolumen.
+
+    Formel: dna_volume = input_ng / Konzentration; h2o_volume = Zielvolumen − dna_volume.
+    Liefert ein Dict mit auf 2 Nachkommastellen gerundeten Strings (direkt als
+    Formular-`initial` nutzbar) oder None, wenn Eingaben fehlen/ungültig sind
+    (insbesondere Konzentration ≤ 0).
+    """
+    conc = _parse_decimal(calc.get("concentration"))
+    input_ng = _parse_decimal(calc.get("input_ng"))
+    target = _parse_decimal(calc.get("target_volume"))
+    if conc is None or conc <= 0 or input_ng is None or target is None:
+        return None
+    q = Decimal("0.01")
+    dna_volume = (input_ng / conc).quantize(q)
+    h2o_volume = (target - dna_volume).quantize(q)
+    return {
+        "input_ng": str(input_ng.quantize(q)),
+        "dna_volume_ul": str(dna_volume),
+        "h2o_volume_ul": str(h2o_volume),
+    }
+
+
 def library_prep_create(request, pk):
     """Dokumentiert eine Bibliotheksvorbereitung für eine Probe."""
     sample = get_object_or_404(
@@ -434,15 +471,38 @@ def library_prep_create(request, pk):
             request, _("Für %(id)s wurde bereits eine Bibliotheksvorbereitung erfasst.") % {"id": sample.internal_id})
         return redirect("frontend:station_library_prep")
 
+    calc = {"concentration": "", "input_ng": "", "target_volume": ""}
+
     if request.method == "POST":
-        form = LibraryPrepForm(request.POST)
-        if form.is_valid():
-            step = form.save(commit=False)
-            step.sample = sample
-            step.save()
-            messages.success(
-                request, _("Bibliotheksvorbereitung für %(id)s wurde erfasst.") % {"id": sample.internal_id})
-            return redirect("frontend:station_library_prep")
+        calc = {
+            "concentration": request.POST.get("calc_concentration", "").strip(),
+            "input_ng": request.POST.get("calc_input_ng", "").strip(),
+            "target_volume": request.POST.get("calc_target_volume", "").strip(),
+        }
+        if request.POST.get("action") == "calc":
+            # Volumen-Rechner (No-JS): Server-Roundtrip, der die Felder vorbefüllt,
+            # ohne zu speichern. Bewusst ungebundenes Formular -> keine
+            # Pflichtfeld-Fehler für noch nicht ausgefüllte Felder.
+            initial = {name: request.POST.get(name) for name in LibraryPrepForm.base_fields}
+            result = _library_prep_volumes(calc)
+            if result is None:
+                messages.info(
+                    request, _("Bitte Konzentration (über 0), Ziel-Input und Zielvolumen angeben."))
+            else:
+                initial.update(result)
+                if Decimal(result["h2o_volume_ul"]) < 0:
+                    messages.info(
+                        request, _("Hinweis: Das DNA-Volumen ist größer als das Zielvolumen; das H2O-Volumen ist negativ."))
+            form = LibraryPrepForm(initial=initial)
+        else:
+            form = LibraryPrepForm(request.POST)
+            if form.is_valid():
+                step = form.save(commit=False)
+                step.sample = sample
+                step.save()
+                messages.success(
+                    request, _("Bibliotheksvorbereitung für %(id)s wurde erfasst.") % {"id": sample.internal_id})
+                return redirect("frontend:station_library_prep")
     else:
         form = LibraryPrepForm(initial={"step_date": timezone.localdate()})
 
@@ -452,6 +512,7 @@ def library_prep_create(request, pk):
         "active_section": "workflow",
         "sample": sample,
         "form": form,
+        "calc": calc,
         "employee_options": _employee_options(),
         "nat_options": _nat_options(),
         "run_options": [{"value": "", "label": _("— bitte wählen —")}]
@@ -1017,6 +1078,47 @@ def employee_detail(request, pk):
         "steps": steps,
     }
     return render(request, "frontend/employee_detail.html", context)
+
+
+def employee_create(request):
+    """Legt einen neuen Mitarbeiter an (Nutzerbereich)."""
+    form = EmployeeForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        employee = form.save()
+        messages.success(
+            request, _("Mitarbeiter %(initials)s wurde angelegt.") % {"initials": employee.initials})
+        return redirect("frontend:employee_detail", pk=employee.pk)
+    context = {
+        "page_title": _("Neuer Mitarbeiter"),
+        "active_section": "user",
+        "form": form,
+        "is_edit": False,
+    }
+    return render(request, "frontend/employee_form.html", context)
+
+
+def employee_edit(request, pk):
+    """Bearbeitet einen Mitarbeiter; das Kürzel (PK) bleibt unveränderlich.
+
+    Über das `active`-Feld erfolgt die (De-)Aktivierung; gelöscht wird nicht
+    (Mitarbeiter sind u. a. durch Prozessschritte geschützt).
+    """
+    employee = get_object_or_404(Employee, pk=pk)
+    form = EmployeeForm(request.POST or None, instance=employee)
+    form.fields["initials"].disabled = True
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(
+            request, _("Mitarbeiter %(initials)s wurde aktualisiert.") % {"initials": employee.initials})
+        return redirect("frontend:employee_detail", pk=employee.pk)
+    context = {
+        "page_title": _("Mitarbeiter bearbeiten"),
+        "active_section": "user",
+        "form": form,
+        "is_edit": True,
+        "employee": employee,
+    }
+    return render(request, "frontend/employee_form.html", context)
 
 
 def document_list(request):

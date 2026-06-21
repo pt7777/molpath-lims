@@ -21,6 +21,22 @@
             </div>
             {% endif %}
 
+            {# Volumen-Rechner (No-JS): „Berechnen" macht einen Server-Roundtrip, der
+               Input/DNA-/H2O-Volumen unten vorbefüllt — gespeichert wird erst mit „Speichern". #}
+            {% translate "DNA-Volumen = Input / Konzentration; H2O-Volumen = Zielvolumen - DNA-Volumen." as calc_hint %}
+            <div class="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900/40">
+                <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-200">{% translate "Volumen-Rechner" %}</h4>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ calc_hint }}</p>
+                <div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    {% form_field label=_("Konzentration (ng/µl)") name="calc_concentration" type="number" step="any" value=calc.concentration %}
+                    {% form_field label=_("Ziel-Input (ng)") name="calc_input_ng" type="number" step="any" value=calc.input_ng %}
+                    {% form_field label=_("Zielvolumen (µl)") name="calc_target_volume" type="number" step="any" value=calc.target_volume %}
+                </div>
+                <div class="mt-3">
+                    <button type="submit" name="action" value="calc" formnovalidate class="rounded-lg border border-brand bg-white px-4 py-2 text-sm font-medium text-brand hover:bg-brand/5 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">{% translate "Berechnen" %}</button>
+                </div>
+            </div>
+
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {% form_field label=_("Datum") name="step_date" type="date" value=form.step_date.value error=form.step_date.errors.0 required=True %}
                 {% form_field label=_("Bearbeiter") name="initials" type="select" options=employee_options value=form.initials.value error=form.initials.errors.0 required=True %}
@@ -28,12 +44,12 @@
                 {% form_field label=_("Lauf") name="run" type="select" options=run_options value=form.run.value error=form.run.errors.0 required=True %}
                 {% form_field label=_("Index i7") name="index_i7" value=form.index_i7.value error=form.index_i7.errors.0 required=True %}
                 {% form_field label=_("Index i5") name="index_i5" value=form.index_i5.value error=form.index_i5.errors.0 required=True %}
-                {% form_field label=_("Konzentration Quantus (ng/µl)") name="conc_quantus" type="number" value=form.conc_quantus.value error=form.conc_quantus.errors.0 required=True %}
-                {% form_field label=_("Konzentration TapeStation (ng/µl)") name="conc_tapestation" type="number" value=form.conc_tapestation.value error=form.conc_tapestation.errors.0 required=True %}
+                {% form_field label=_("Konzentration Quantus (ng/µl)") name="conc_quantus" type="number" step="any" value=form.conc_quantus.value error=form.conc_quantus.errors.0 required=True %}
+                {% form_field label=_("Konzentration TapeStation (ng/µl)") name="conc_tapestation" type="number" step="any" value=form.conc_tapestation.value error=form.conc_tapestation.errors.0 required=True %}
                 {% form_field label=_("Fragmentlänge (bp)") name="fragment_length_bp" type="number" value=form.fragment_length_bp.value error=form.fragment_length_bp.errors.0 required=True %}
-                {% form_field label=_("Input (ng)") name="input_ng" type="number" value=form.input_ng.value error=form.input_ng.errors.0 required=True %}
-                {% form_field label=_("DNA-Volumen (µl)") name="dna_volume_ul" type="number" value=form.dna_volume_ul.value error=form.dna_volume_ul.errors.0 required=True %}
-                {% form_field label=_("H2O-Volumen (µl)") name="h2o_volume_ul" type="number" value=form.h2o_volume_ul.value error=form.h2o_volume_ul.errors.0 required=True %}
+                {% form_field label=_("Input (ng)") name="input_ng" type="number" step="any" value=form.input_ng.value error=form.input_ng.errors.0 required=True %}
+                {% form_field label=_("DNA-Volumen (µl)") name="dna_volume_ul" type="number" step="any" value=form.dna_volume_ul.value error=form.dna_volume_ul.errors.0 required=True %}
+                {% form_field label=_("H2O-Volumen (µl)") name="h2o_volume_ul" type="number" step="any" value=form.h2o_volume_ul.value error=form.h2o_volume_ul.errors.0 required=True %}
                 {% form_field label=_("UPCR-Spezifikation") name="upcr_spec" value=form.upcr_spec.value error=form.upcr_spec.errors.0 %}
                 {% form_field label=_("Blockvermerk") name="block_remark" value=form.block_remark.value error=form.block_remark.errors.0 %}
                 {% form_field label=_("Verdünnungsvermerk") name="dilution_remark" value=form.dilution_remark.value error=form.dilution_remark.errors.0 %}
@@ -46,7 +62,7 @@
             </div>
 
             <div class="flex items-center gap-3 pt-2">
-                <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Speichern" %}</button>
+                <button type="submit" name="action" value="save" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Speichern" %}</button>
                 <a href="{% url 'frontend:station_library_prep' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">{% translate "Abbrechen" %}</a>
             </div>
         </form>

@@ -40,7 +40,7 @@
     </datalist>
     {% else %}
     <input type="{{ type }}" {% if id %}id="{{ id }}"{% endif %} name="{{ name }}"
-           value="{{ value|default_if_none:'' }}" placeholder="{{ placeholder }}"{% if required %} required{% endif %}
+           value="{{ value|default_if_none:'' }}" placeholder="{{ placeholder }}"{% if required %} required{% endif %}{% if step %} step="{{ step }}"{% endif %}
            class="{{ input_class }}">
     {% endif %}
 

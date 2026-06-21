@@ -504,6 +504,32 @@ class WorkflowLibraryPrepTests(TestCase):
             self.done.process_steps.filter(
                 step_type=ProcessStep.StepType.LIBRARY_PREP).count(), 1)
 
+    def test_calculator_prefills_volumes_without_saving(self):
+        # input_ng / Konzentration = 200 / 8 = 25.00; Zielvolumen − DNA = 40 − 25 = 15.00.
+        response = self.client.post(
+            reverse("frontend:library_prep_create", args=[self.due.pk]),
+            {"action": "calc", "calc_concentration": "8",
+             "calc_input_ng": "200", "calc_target_volume": "40"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="dna_volume_ul"')
+        self.assertContains(response, 'value="25.00"')   # DNA-Volumen
+        self.assertContains(response, 'value="15.00"')   # H2O-Volumen
+        # Vorschau speichert nichts.
+        self.assertFalse(
+            self.due.process_steps.filter(
+                step_type=ProcessStep.StepType.LIBRARY_PREP).exists())
+
+    def test_calculator_warns_on_invalid_input(self):
+        # Konzentration 0 -> keine Berechnung, Hinweis statt Division durch null.
+        response = self.client.post(
+            reverse("frontend:library_prep_create", args=[self.due.pk]),
+            {"action": "calc", "calc_concentration": "0",
+             "calc_input_ng": "200", "calc_target_volume": "40"})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            self.due.process_steps.filter(
+                step_type=ProcessStep.StepType.LIBRARY_PREP).exists())
+
 
 class WorkflowSequencingTests(TestCase):
     def setUp(self):
@@ -1160,3 +1186,50 @@ class InventoryDeleteTests(TestCase):
         self.assertContains(
             self.client.get(reverse("frontend:reagent_lot_list")),
             reverse("frontend:reagent_lot_delete", args=["LOT-1"]))
+
+
+class EmployeeWriteTests(TestCase):
+    def setUp(self):
+        self.emp = Employee.objects.create(
+            initials="AB", last_name="Beispiel", first_name="Anna",
+            email="ab@x.de", active=True)
+
+    def test_create_employee(self):
+        response = self.client.post(reverse("frontend:employee_create"), {
+            "initials": "XY", "last_name": "Ypsilon", "first_name": "Xenia",
+            "email": "xy@x.de", "active": "1"})
+        self.assertRedirects(response, reverse("frontend:employee_detail", args=["XY"]))
+        self.assertTrue(Employee.objects.filter(pk="XY", active=True).exists())
+
+    def test_create_rejects_duplicate_initials(self):
+        response = self.client.post(reverse("frontend:employee_create"), {
+            "initials": "AB", "last_name": "Überschrieben", "first_name": "Z", "active": "1"})
+        self.assertEqual(response.status_code, 200)
+        self.emp.refresh_from_db()
+        self.assertEqual(self.emp.last_name, "Beispiel")             # nicht überschrieben
+        self.assertEqual(Employee.objects.count(), 1)
+
+    def test_edit_keeps_primary_key(self):
+        response = self.client.post(reverse("frontend:employee_edit", args=["AB"]), {
+            "initials": "HACK", "last_name": "Beispiel-Neu", "first_name": "Anna",
+            "email": "ab@x.de", "active": "1"})
+        self.assertRedirects(response, reverse("frontend:employee_detail", args=["AB"]))
+        self.assertFalse(Employee.objects.filter(pk="HACK").exists())
+        self.assertEqual(Employee.objects.get(pk="AB").last_name, "Beispiel-Neu")
+
+    def test_deactivate_via_edit(self):
+        # „active" nicht übermittelt -> Mitarbeiter wird deaktiviert.
+        response = self.client.post(reverse("frontend:employee_edit", args=["AB"]), {
+            "initials": "AB", "last_name": "Beispiel", "first_name": "Anna", "email": "ab@x.de"})
+        self.assertRedirects(response, reverse("frontend:employee_detail", args=["AB"]))
+        self.emp.refresh_from_db()
+        self.assertFalse(self.emp.active)
+
+    def test_list_has_write_actions(self):
+        response = self.client.get(reverse("frontend:employee_list"))
+        self.assertContains(response, reverse("frontend:employee_create"))
+        self.assertContains(response, reverse("frontend:employee_edit", args=["AB"]))
+
+    def test_detail_has_edit_link(self):
+        response = self.client.get(reverse("frontend:employee_detail", args=["AB"]))
+        self.assertContains(response, reverse("frontend:employee_edit", args=["AB"]))

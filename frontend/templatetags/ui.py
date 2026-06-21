@@ -93,7 +93,7 @@ _INPUT_BASE = (
 
 @register.inclusion_tag("frontend/components/_form_field.html")
 def form_field(label="", name="", type="text", value="", placeholder="",
-               help="", error="", required=False, options=None, id=None):
+               help="", error="", required=False, options=None, id=None, step=""):
     border = ("border-red-300 dark:border-red-700" if error
               else "border-slate-300 dark:border-slate-600")
     normalized = []
@@ -107,7 +107,7 @@ def form_field(label="", name="", type="text", value="", placeholder="",
     return {
         "label": label, "name": name, "type": type, "value": value,
         "placeholder": placeholder, "help": help, "error": error,
-        "required": required, "options": normalized,
+        "required": required, "options": normalized, "step": step,
         "id": id or (f"id_{name}" if name else ""),
         "input_class": f"{_INPUT_BASE} {border}",
     }

@@ -487,6 +487,27 @@ msgstr "Library prep has already been recorded for %(id)s."
 msgid "Für %(id)s muss zuerst eine Isolierung erfasst werden."
 msgstr "Isolation must be recorded for %(id)s first."
 
+msgid "Volumen-Rechner"
+msgstr "Volume calculator"
+
+msgid "DNA-Volumen = Input / Konzentration; H2O-Volumen = Zielvolumen - DNA-Volumen."
+msgstr "DNA volume = input / concentration; H2O volume = target volume - DNA volume."
+
+msgid "Ziel-Input (ng)"
+msgstr "Target input (ng)"
+
+msgid "Zielvolumen (µl)"
+msgstr "Target volume (µl)"
+
+msgid "Berechnen"
+msgstr "Calculate"
+
+msgid "Bitte Konzentration (über 0), Ziel-Input und Zielvolumen angeben."
+msgstr "Please enter concentration (above 0), target input and target volume."
+
+msgid "Hinweis: Das DNA-Volumen ist größer als das Zielvolumen; das H2O-Volumen ist negativ."
+msgstr "Note: the DNA volume is larger than the target volume; the H2O volume is negative."
+
 msgid "Station Sequenzierbeladung"
 msgstr "Sequencing loading station"
 
@@ -876,3 +897,24 @@ msgstr "Upload"
 
 msgid "Dokument %(title)s wurde hochgeladen."
 msgstr "Document %(title)s was uploaded."
+
+msgid "Neuer Mitarbeiter"
+msgstr "New staff member"
+
+msgid "Mitarbeiter bearbeiten"
+msgstr "Edit staff member"
+
+msgid "Mitarbeiterdaten"
+msgstr "Staff details"
+
+msgid "Kürzel"
+msgstr "Initials"
+
+msgid "Dieses Kürzel ist bereits vergeben."
+msgstr "These initials are already in use."
+
+msgid "Mitarbeiter %(initials)s wurde angelegt."
+msgstr "Staff member %(initials)s was created."
+
+msgid "Mitarbeiter %(initials)s wurde aktualisiert."
+msgstr "Staff member %(initials)s was updated."

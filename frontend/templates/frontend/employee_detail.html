@@ -11,6 +11,7 @@
         {% else %}
         <span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-700 dark:text-slate-300">{% translate "Inaktiv" %}</span>
         {% endif %}
+        <a href="{% url 'frontend:employee_edit' employee.pk %}" class="ml-auto text-sm font-medium text-brand hover:underline dark:text-sky-400">{% translate "Bearbeiten" %}</a>
     </div>
 </div>
 
