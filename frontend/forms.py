@@ -15,8 +15,8 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
 from labor.models import (
-    Device, Isolation, LibraryPrep, Patient, Reagent, Sample, Sectioning,
-    SequencingLoading,
+    Device, Isolation, LibraryPrep, Patient, Reagent, ReagentLot, Sample,
+    Sectioning, SequencingLoading,
 )
 
 
@@ -174,6 +174,33 @@ class StockAdjustForm(forms.Form):
     """Bestand eines Reagenzes per Zu-/Abgang anpassen (Menge > 0)."""
     direction = forms.ChoiceField(choices=[("in", _("Zugang")), ("out", _("Abgang"))])
     quantity = forms.IntegerField(min_value=1, label=_("Menge"))
+
+
+class ReagentLotForm(forms.ModelForm):
+    """Anlegen/Bearbeiten einer Reagenzcharge (Bestandsverwaltung).
+
+    `lot_id` (Primärschlüssel) wird beim Bearbeiten in der View per `disabled`
+    festgesetzt und beim Anlegen auf Eindeutigkeit geprüft (sonst würde ein
+    doppelter PK den vorhandenen Datensatz überschreiben — wie bei Reagent/Device).
+    `expiry_date` darf nicht vor `received_date` liegen.
+    """
+    class Meta:
+        model = ReagentLot
+        fields = ["lot_id", "article", "received_date", "expiry_date"]
+
+    def clean_lot_id(self):
+        value = self.cleaned_data["lot_id"]
+        if self.instance._state.adding and ReagentLot.objects.filter(pk=value).exists():
+            raise forms.ValidationError(_("Diese Chargennummer ist bereits vergeben."))
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        received = cleaned.get("received_date")
+        expiry = cleaned.get("expiry_date")
+        if received and expiry and expiry < received:
+            self.add_error("expiry_date", _("Ablaufdatum darf nicht vor dem Eingang liegen."))
+        return cleaned
 
 
 class DeviceForm(forms.ModelForm):

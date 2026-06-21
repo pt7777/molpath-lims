@@ -17,8 +17,8 @@ from labor.models import (
 )
 
 from .forms import (
-    DeviceForm, IsolationForm, LibraryPrepForm, ReagentForm, SampleForm,
-    SectioningForm, SequencingLoadingForm, StockAdjustForm,
+    DeviceForm, IsolationForm, LibraryPrepForm, ReagentForm, ReagentLotForm,
+    SampleForm, SectioningForm, SequencingLoadingForm, StockAdjustForm,
 )
 
 # Reihenfolge der Workflow-Stufen (für die Bestimmung der weitesten erreichten Stufe).
@@ -781,6 +781,58 @@ def reagent_lot_list(request):
         "has_filters": bool(q or status or article),
     }
     return render(request, "frontend/reagent_lot_list.html", context)
+
+
+def _reagent_options():
+    """Auswahloptionen aller Reagenzien für das Artikel-Feld der Charge."""
+    reagents = Reagent.objects.order_by("reagent_name")
+    return [{"value": "", "label": _("— bitte wählen —")}] + [
+        {"value": r.pk, "label": f"{r.reagent_name} ({r.article_number})"} for r in reagents
+    ]
+
+
+def reagent_lot_create(request):
+    """Legt eine neue Charge an (Bestandsverwaltung).
+
+    `?article=` (aus der Chargenliste eines Reagenzes) wählt das Reagenz vor.
+    """
+    initial = {}
+    article = request.GET.get("article")
+    if article and Reagent.objects.filter(pk=article).exists():
+        initial["article"] = article
+    form = ReagentLotForm(request.POST or None, initial=initial or None)
+    if request.method == "POST" and form.is_valid():
+        lot = form.save()
+        messages.success(request, _("Charge %(id)s wurde angelegt.") % {"id": lot.lot_id})
+        return redirect("frontend:reagent_lot_list")
+    context = {
+        "page_title": _("Neue Charge"),
+        "active_section": "inventory",
+        "form": form,
+        "is_edit": False,
+        "reagent_options": _reagent_options(),
+    }
+    return render(request, "frontend/reagent_lot_form.html", context)
+
+
+def reagent_lot_edit(request, pk):
+    """Bearbeitet eine Charge; die Chargennummer (PK) bleibt unveränderlich."""
+    lot = get_object_or_404(ReagentLot, pk=pk)
+    form = ReagentLotForm(request.POST or None, instance=lot)
+    form.fields["lot_id"].disabled = True
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, _("Charge %(id)s wurde aktualisiert.") % {"id": lot.lot_id})
+        return redirect("frontend:reagent_lot_list")
+    context = {
+        "page_title": _("Charge bearbeiten"),
+        "active_section": "inventory",
+        "form": form,
+        "is_edit": True,
+        "lot": lot,
+        "reagent_options": _reagent_options(),
+    }
+    return render(request, "frontend/reagent_lot_form.html", context)
 
 
 def user_area(request):

@@ -801,3 +801,27 @@ msgstr "Lots for %(name)s"
 
 msgid "ablaufend/abgelaufen"
 msgstr "expiring/expired"
+
+msgid "Neue Charge"
+msgstr "New lot"
+
+msgid "Charge bearbeiten"
+msgstr "Edit lot"
+
+msgid "Chargendaten"
+msgstr "Lot details"
+
+msgid "Chargennummer"
+msgstr "Lot number"
+
+msgid "Diese Chargennummer ist bereits vergeben."
+msgstr "This lot number is already in use."
+
+msgid "Ablaufdatum darf nicht vor dem Eingang liegen."
+msgstr "Expiry date must not precede the entry date."
+
+msgid "Charge %(id)s wurde angelegt."
+msgstr "Lot %(id)s was created."
+
+msgid "Charge %(id)s wurde aktualisiert."
+msgstr "Lot %(id)s was updated."

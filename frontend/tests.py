@@ -1001,3 +1001,56 @@ class ReagentLotTests(TestCase):
     def test_reagent_list_links_to_lots(self):
         response = self.client.get(reverse("frontend:reagent_list"))
         self.assertContains(response, reverse("frontend:reagent_lot_list") + "?article=ART-1")
+
+
+class ReagentLotWriteTests(TestCase):
+    def setUp(self):
+        self.reagent = Reagent.objects.create(
+            article_number="ART-1", reagent_name="Puffer X", unit="ml",
+            current_stock=10, minimum_stock=2)
+        self.other = Reagent.objects.create(
+            article_number="ART-2", reagent_name="Enzym Y", unit="µl",
+            current_stock=5, minimum_stock=1)
+        self.lot = ReagentLot.objects.create(
+            lot_id="LOT-1", article=self.reagent,
+            received_date=date(2026, 1, 1), expiry_date=date(2027, 1, 1))
+
+    def test_create_lot(self):
+        response = self.client.post(reverse("frontend:reagent_lot_create"), {
+            "lot_id": "LOT-NEW", "article": "ART-1",
+            "received_date": "2026-06-01", "expiry_date": "2027-06-01"})
+        self.assertRedirects(response, reverse("frontend:reagent_lot_list"))
+        self.assertTrue(ReagentLot.objects.filter(pk="LOT-NEW", article="ART-1").exists())
+
+    def test_create_rejects_duplicate_lot_id(self):
+        response = self.client.post(reverse("frontend:reagent_lot_create"), {
+            "lot_id": "LOT-1", "article": "ART-2",
+            "received_date": "", "expiry_date": ""})
+        self.assertEqual(response.status_code, 200)               # Formular mit Fehler
+        self.lot.refresh_from_db()
+        self.assertEqual(self.lot.article_id, "ART-1")            # nicht überschrieben
+        self.assertEqual(ReagentLot.objects.count(), 1)
+
+    def test_create_rejects_expiry_before_received(self):
+        response = self.client.post(reverse("frontend:reagent_lot_create"), {
+            "lot_id": "LOT-BAD", "article": "ART-1",
+            "received_date": "2026-06-10", "expiry_date": "2026-06-01"})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(ReagentLot.objects.filter(pk="LOT-BAD").exists())
+
+    def test_edit_keeps_primary_key(self):
+        response = self.client.post(reverse("frontend:reagent_lot_edit", args=["LOT-1"]), {
+            "lot_id": "HACKED", "article": "ART-2",
+            "received_date": "2026-01-01", "expiry_date": "2027-01-01"})
+        self.assertRedirects(response, reverse("frontend:reagent_lot_list"))
+        self.assertFalse(ReagentLot.objects.filter(pk="HACKED").exists())
+        self.assertEqual(ReagentLot.objects.get(pk="LOT-1").article_id, "ART-2")
+
+    def test_create_prefills_article(self):
+        response = self.client.get(reverse("frontend:reagent_lot_create"), {"article": "ART-1"})
+        self.assertContains(response, 'value="ART-1" selected')
+
+    def test_list_has_write_actions(self):
+        response = self.client.get(reverse("frontend:reagent_lot_list"))
+        self.assertContains(response, reverse("frontend:reagent_lot_create"))
+        self.assertContains(response, reverse("frontend:reagent_lot_edit", args=["LOT-1"]))
