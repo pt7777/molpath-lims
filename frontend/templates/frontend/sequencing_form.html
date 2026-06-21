@@ -25,13 +25,13 @@
                 {% form_field label=_("Datum") name="step_date" type="date" value=form.step_date.value error=form.step_date.errors.0 required=True %}
                 {% form_field label=_("Bearbeiter") name="initials" type="select" options=employee_options value=form.initials.value error=form.initials.errors.0 required=True %}
                 {% form_field label=_("Nukleinsäure") name="nucleic_acid_type" type="select" options=nat_options value=form.nucleic_acid_type.value error=form.nucleic_acid_type.errors.0 required=True %}
-                {% form_field label=_("Qubit-Konz. (ng/µl)") name="measured_conc_qubit" type="number" value=form.measured_conc_qubit.value error=form.measured_conc_qubit.errors.0 required=True %}
-                {% form_field label=_("Verdünnungsfaktor") name="dilution_factor" type="number" value=form.dilution_factor.value error=form.dilution_factor.errors.0 required=True %}
-                {% form_field label=_("Probenkonzentration") name="sample_conc" type="number" value=form.sample_conc.value error=form.sample_conc.errors.0 required=True %}
+                {% form_field label=_("Qubit-Konz. (ng/µl)") name="measured_conc_qubit" type="number" step="any" value=form.measured_conc_qubit.value error=form.measured_conc_qubit.errors.0 required=True %}
+                {% form_field label=_("Verdünnungsfaktor") name="dilution_factor" type="number" step="any" value=form.dilution_factor.value error=form.dilution_factor.errors.0 required=True %}
+                {% form_field label=_("Probenkonzentration") name="sample_conc" type="number" step="any" value=form.sample_conc.value error=form.sample_conc.errors.0 required=True %}
                 {% form_field label=_("Geschätzte Bibliotheksgröße (bp)") name="estimated_library_size_bp" type="number" value=form.estimated_library_size_bp.value error=form.estimated_library_size_bp.errors.0 required=True %}
-                {% form_field label=_("Molarität (nM)") name="molarity_nm" type="number" value=form.molarity_nm.value error=form.molarity_nm.errors.0 required=True %}
-                {% form_field label=_("Finale 4 nM") name="final_4nm" type="number" value=form.final_4nm.value error=form.final_4nm.errors.0 required=True %}
-                {% form_field label=_("Library-Volumen (µl)") name="library_ul" type="number" value=form.library_ul.value error=form.library_ul.errors.0 required=True %}
+                {% form_field label=_("Molarität (nM)") name="molarity_nm" type="number" step="any" value=form.molarity_nm.value error=form.molarity_nm.errors.0 required=True %}
+                {% form_field label=_("Finale 4 nM") name="final_4nm" type="number" step="any" value=form.final_4nm.value error=form.final_4nm.errors.0 required=True %}
+                {% form_field label=_("Library-Volumen (µl)") name="library_ul" type="number" step="any" value=form.library_ul.value error=form.library_ul.errors.0 required=True %}
                 {% form_field label=_("Reads") name="reads" type="number" value=form.reads.value error=form.reads.errors.0 required=True %}
                 {% form_field label=_("FFPE (bp)") name="ffpe_bp" type="number" value=form.ffpe_bp.value error=form.ffpe_bp.errors.0 %}
                 {% form_field label=_("ccfNA (bp)") name="ccfna_bp" type="number" value=form.ccfna_bp.value error=form.ccfna_bp.errors.0 %}
@@ -39,6 +39,8 @@
                     {% form_field label=_("Bemerkung") name="remark" type="textarea" value=form.remark.value error=form.remark.errors.0 placeholder=_("Optionale Notiz …") %}
                 </div>
             </div>
+
+            {% include "frontend/partials/_reagent_usage_fields.html" %}
 
             <div class="flex items-center gap-3 pt-2">
                 <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Speichern" %}</button>

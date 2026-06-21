@@ -733,6 +733,45 @@ class WorkflowSequencingTests(TestCase):
             self.done.process_steps.filter(
                 step_type=ProcessStep.StepType.SEQUENCING_LOADING).count(), 1)
 
+    def _make_lot(self, lot_id="LOT-SQ", unit="µl"):
+        reagent = Reagent.objects.create(
+            article_number="ART-" + lot_id, reagent_name="Sequencing Kit",
+            unit=unit, current_stock=10, minimum_stock=1)
+        return ReagentLot.objects.create(
+            lot_id=lot_id, article=reagent,
+            received_date=date(2026, 5, 1), expiry_date=date(2027, 5, 1))
+
+    def test_form_renders_reagent_usage_section(self):
+        self._make_lot()
+        response = self.client.get(reverse("frontend:sequencing_create", args=[self.due.pk]))
+        self.assertContains(response, "Reagenzienverbrauch")
+        self.assertContains(response, "Sequencing Kit")        # Charge-Option
+        self.assertContains(response, 'name="usage_lot_0"')
+
+    def test_post_creates_sequencing_with_reagent_usage(self):
+        lot = self._make_lot(unit="µl")
+        response = self.client.post(
+            reverse("frontend:sequencing_create", args=[self.due.pk]),
+            self._valid_post(usage_lot_0=lot.pk, usage_qty_0="3.00"))
+        self.assertRedirects(response, reverse("frontend:station_sequencing"))
+        sl = self.due.process_steps.get(step_type=ProcessStep.StepType.SEQUENCING_LOADING)
+        usage = sl.reagent_usages.get()
+        self.assertEqual(usage.lot_id, lot.pk)
+        self.assertEqual(usage.quantity_used, Decimal("3.00"))
+        self.assertEqual(usage.unit, "µl")                     # Einheit aus dem Reagenz
+
+    def test_selected_lot_without_quantity_is_rejected_atomically(self):
+        lot = self._make_lot()
+        response = self.client.post(
+            reverse("frontend:sequencing_create", args=[self.due.pk]),
+            self._valid_post(usage_lot_0=lot.pk, usage_qty_0=""))
+        self.assertEqual(response.status_code, 200)
+        # Weder Schritt noch Verbrauch werden angelegt.
+        self.assertFalse(
+            self.due.process_steps.filter(
+                step_type=ProcessStep.StepType.SEQUENCING_LOADING).exists())
+        self.assertEqual(UsesReagent.objects.count(), 0)
+
 
 class InventoryTests(TestCase):
     def setUp(self):

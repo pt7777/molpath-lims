@@ -641,15 +641,24 @@ def sequencing_create(request, pk):
 
     if request.method == "POST":
         form = SequencingLoadingForm(request.POST)
-        if form.is_valid():
-            step = form.save(commit=False)
-            step.sample = sample
-            step.save()
+        usages, usage_error = _collect_reagent_usages(request.POST)
+        if form.is_valid() and not usage_error:
+            with transaction.atomic():
+                step = form.save(commit=False)
+                step.sample = sample
+                step.save()
+                for lot, qty, unit in usages:
+                    UsesReagent.objects.create(
+                        process_step=step, lot=lot, quantity_used=qty, unit=unit)
             messages.success(
                 request, _("Sequenzierbeladung für %(id)s wurde erfasst.") % {"id": sample.internal_id})
             return redirect("frontend:station_sequencing")
+        if usage_error:
+            messages.error(request, usage_error)
+        usage_rows = _reagent_usage_rows(request.POST)
     else:
         form = SequencingLoadingForm(initial={"step_date": timezone.localdate()})
+        usage_rows = _reagent_usage_rows()
 
     context = {
         "page_title": _("Sequenzierbeladung erfassen"),
@@ -658,6 +667,8 @@ def sequencing_create(request, pk):
         "form": form,
         "employee_options": _employee_options(),
         "nat_options": _nat_options(),
+        "lot_options": _reagent_lot_options(),
+        "usage_rows": usage_rows,
     }
     return render(request, "frontend/sequencing_form.html", context)
 
