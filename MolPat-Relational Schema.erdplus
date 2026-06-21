@@ -1,0 +1,3247 @@
+{
+  "diagramType": 2,
+  "data": {
+    "nodes": [
+      {
+        "id": "e1f2a3b4-c5d6-47a8-b9c0-d1e2f3a4b5c6",
+        "type": "Table",
+        "position": {
+          "x": 1591.1423802266902,
+          "y": -702.3752993857204
+        },
+        "data": {
+          "label": "PATIENT",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "a1b2c3d4-e5f6-47a8-b9c0-d1e2f3a4b5c6",
+              "name": "patient_id",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "30"
+            },
+            {
+              "id": "b2c3d4e5-f6a7-48b9-c0d1-e2f3a4b5c6d7",
+              "name": "last_name",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "100"
+            },
+            {
+              "id": "c3d4e5f6-a7b8-49c0-d1e2-f3a4b5c6d7e8",
+              "name": "first_name",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "100"
+            },
+            {
+              "id": "d4e5f6a7-b8c9-40d1-e2f3-a4b5c6d7e8f9",
+              "name": "birth_date",
+              "type": "DATE",
+              "isPrimaryKey": false
+            },
+            {
+              "id": "e5f6a7b8-c9d0-41e2-f3a4-b5c6d7e8f9a0",
+              "name": "gender",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "10"
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 151
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "d2e3f4a5-b6c7-48d9-e0f1-a2b3c4d5e6f7",
+        "type": "Table",
+        "position": {
+          "x": 1571.5551565685387,
+          "y": -117.78813189665775
+        },
+        "data": {
+          "label": "DIAGNOSIS",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "f6a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0",
+              "name": "diagnosis_id",
+              "type": "INT",
+              "position": 0,
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "isUnique": false
+            },
+            {
+              "id": "a7b8c9d0-e1f2-43a3-b4c5-d6e7f8a9b0c1",
+              "name": "diagnosis_name",
+              "type": "VARCHAR(n)",
+              "position": 1,
+              "size": "150",
+              "isPrimaryKey": false,
+              "isUnique": true
+            },
+            {
+              "id": "b8c9d0e1-f2a3-44b4-c5d6-e7f8a9b0c1d2",
+              "name": "icd_10_code",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "30",
+              "isUnique": false
+            },
+            {
+              "id": "c9d0e1f2-a3b4-45c5-d6e7-f8a9b0c1d2e3",
+              "name": "icd_o_code",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "30",
+              "isUnique": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 126
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "c3d4e5f6-a7b8-49c0-d1e2-f3a4b5c6d7e8",
+        "type": "Table",
+        "position": {
+          "x": 2637.4666793774404,
+          "y": 428.1041965246776
+        },
+        "data": {
+          "label": "DEVICE",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "d0e1f2a3-b4c5-46d6-e7f8-a9b0c1d2e3f4",
+              "name": "inventory_number",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "30"
+            },
+            {
+              "id": "e1f2a3b4-c5d6-47e7-f8a9-b0c1d2e3f4a5",
+              "name": "device_name",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "150"
+            },
+            {
+              "id": "f2a3b4c5-d6e7-48f8-a9b0-c1d2e3f4a5b6",
+              "name": "manufacturer",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "100"
+            },
+            {
+              "id": "a3b4c5d6-e7f8-49a9-b0c1-d2e3f4a5b6c7",
+              "name": "location",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "100"
+            },
+            {
+              "id": "b4c5d6e7-f8a9-40b0-c1d2-e3f4a5b6c7d8",
+              "name": "purchase_date",
+              "type": "DATE",
+              "isPrimaryKey": false,
+              "isOptional": true
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 151
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+        "type": "Table",
+        "position": {
+          "x": 1616.8509161827396,
+          "y": 317.0240153066363
+        },
+        "data": {
+          "label": "EMPLOYEE",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+              "name": "initials",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "10"
+            },
+            {
+              "id": "d6e7f8a9-b0c1-42d3-e4f5-a6b7c8d9e0f1",
+              "name": "last_name",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "100"
+            },
+            {
+              "id": "e7f8a9b0-c1d2-43e4-f5a6-b7c8d9e0f1a2",
+              "name": "first_name",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "100"
+            },
+            {
+              "id": "f8a9b0c1-d2e3-44f5-a6b7-c8d9e0f1a2b3",
+              "name": "email",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "100"
+            },
+            {
+              "id": "a9b0c1d2-e3f4-45a6-b7c8-d9e0f1a2b3c4",
+              "name": "active",
+              "type": "Custom",
+              "isPrimaryKey": false,
+              "size": "BOOLEAN"
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 151
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0",
+        "type": "Table",
+        "position": {
+          "x": 996.394496995737,
+          "y": 806.5171359582872
+        },
+        "data": {
+          "label": "METHOD hier fehlt die Verbindung",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "b0c1d2e3-f4a5-46b7-c8d9-e0f1a2b3c4d5",
+              "name": "method_id",
+              "type": "INT",
+              "position": 0,
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "isUnique": false
+            },
+            {
+              "id": "c1d2e3f4-a5b6-47c8-d9e0-f1a2b3c4d5e6",
+              "name": "method_name",
+              "type": "VARCHAR(n)",
+              "position": 1,
+              "size": "100",
+              "isPrimaryKey": false,
+              "isUnique": true
+            },
+            {
+              "id": "d2e3f4a5-b6c7-48d9-e0f1-a2b3c4d5e6f7",
+              "name": "method_type",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "100",
+              "isUnique": false
+            },
+            {
+              "id": "e3f4a5b6-c7d8-49e0-f1a2-b3c4d5e6f7a8",
+              "name": "description",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "255",
+              "isUnique": false
+            },
+            {
+              "id": "f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+              "name": "sequencing_platform",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "100",
+              "isUnique": false
+            },
+            {
+              "id": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0",
+              "name": "pcr_type",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "100",
+              "isUnique": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 200
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "96a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0",
+        "type": "Table",
+        "position": {
+          "x": 2325.5064065881197,
+          "y": -695.0514136484175
+        },
+        "data": {
+          "label": "PANEL",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "b6c7d8e9-f0a1-43b3-c4d5-e6f7a8b9c0d1",
+              "name": "panel_id",
+              "type": "INT",
+              "position": 0,
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "isUnique": false
+            },
+            {
+              "id": "c7d8e9f0-a1b2-44c4-d5e6-f7a8b9c0d1e2",
+              "name": "panel_name",
+              "type": "VARCHAR(n)",
+              "position": 1,
+              "size": "100",
+              "isPrimaryKey": false,
+              "isUnique": true
+            },
+            {
+              "id": "d8e9f0a1-b2c3-45d5-e6f7-a8b9c0d1e2f3",
+              "name": "description",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "255",
+              "isUnique": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 101
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "87b8c9d0-e1f2-43a3-b4c5-d6e7f8a9b0c1",
+        "type": "Table",
+        "position": {
+          "x": 2254.9078762489785,
+          "y": -567.6444637921968
+        },
+        "data": {
+          "label": "REAGENT",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "e9f0a1b2-c3d4-46e6-f7a8-b9c0d1e2f3a4",
+              "name": "article_number",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "30"
+            },
+            {
+              "id": "f0a1b2c3-d4e5-47f7-a8b9-c0d1e2f3a4b5",
+              "name": "reagent_name",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "150"
+            },
+            {
+              "id": "a1b2c3d4-e5f6-48a8-b9c0-d1e2f3a4b5c6",
+              "name": "manufacturer",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "150"
+            },
+            {
+              "id": "b2c3d4e5-f6a7-49b9-c0d1-e2f3a4b5c6d7",
+              "name": "unit",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "30"
+            },
+            {
+              "id": "c3d4e5f6-a7b8-40c0-d1e2-f3a4b5c6d7e8",
+              "name": "current_stock",
+              "type": "INT",
+              "isPrimaryKey": false
+            },
+            {
+              "id": "d4e5f6a7-b8c9-41d1-e2f3-a4b5c6d7e8f9",
+              "name": "minimum_stock",
+              "type": "INT",
+              "isPrimaryKey": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 176
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "78c9d0e1-f2a3-44b4-c5d6-e7f8a9b0c1d2",
+        "type": "Table",
+        "position": {
+          "x": 1947.8236534971413,
+          "y": -393.01232716816054
+        },
+        "data": {
+          "label": "REAGENT_LOT",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+              "name": "lot_id",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "30"
+            },
+            {
+              "id": "f6a7b8c9-d0e1-43f3-a4b5-c6d7e8f9a0b1",
+              "name": "expiry_date",
+              "type": "DATE",
+              "isPrimaryKey": false,
+              "isOptional": true
+            },
+            {
+              "id": "a7b8c9d0-e1f2-44a4-b5c6-d7e8f9a0b1c2",
+              "name": "received_date",
+              "type": "DATE",
+              "isPrimaryKey": false,
+              "isOptional": true
+            },
+            {
+              "id": "b8c9d0e1-f2a3-45b5-c6d7-e8f9a0b1c2d3",
+              "name": "fk_REAGENT",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_reagent_lot_article",
+                "sourceTableId": "87b8c9d0-e1f2-43a3-b4c5-d6e7f8a9b0c1",
+                "columns": [
+                  {
+                    "id": "fk_e9f0a1b2-c3d4-46e6-f7a8-b9c0d1e2f3a4",
+                    "name": "article_number",
+                    "type": "VARCHAR(n)",
+                    "size": "30"
+                  }
+                ]
+              },
+              "isOptional": false,
+              "isPrimaryKey": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 127
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "69d0e1f2-a3b4-45c5-d6e7-f8a9b0c1d2e3",
+        "type": "Table",
+        "position": {
+          "x": -278.99655009902364,
+          "y": 192.80193190337133
+        },
+        "data": {
+          "label": "ROLE",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "c9d0e1f2-a3b4-46c6-d7e8-f9a0b1c2d3e4",
+              "name": "role_id",
+              "type": "INT",
+              "position": 0,
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "isUnique": false
+            },
+            {
+              "id": "d0e1f2a3-b4c5-47d7-e8f9-a0b1c2d3e4f5",
+              "name": "role_name",
+              "type": "VARCHAR(n)",
+              "position": 1,
+              "size": "50",
+              "isPrimaryKey": false,
+              "isUnique": true
+            },
+            {
+              "id": "e1f2a3b4-c5d6-48e8-f9a0-b1c2d3e4f5a6",
+              "name": "description",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "255",
+              "isUnique": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 101
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "5a0e1f2a-3b4c-46d6-e7f8-a9b0c1d2e3f4",
+        "type": "Table",
+        "position": {
+          "x": -679.2398755328793,
+          "y": 43.01371501460176
+        },
+        "data": {
+          "label": "PERMISSION",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "f2a3b4c5-d6e7-48f9-a0b1-c2d3e4f5a6b7",
+              "name": "permission_id",
+              "type": "INT",
+              "position": 0,
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "isUnique": false
+            },
+            {
+              "id": "a3b4c5d6-e7f8-49a0-b1c2-d3e4f5a6b7c8",
+              "name": "permission_name",
+              "type": "VARCHAR(n)",
+              "position": 1,
+              "size": "50",
+              "isPrimaryKey": false,
+              "isUnique": true
+            },
+            {
+              "id": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+              "name": "description",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "255",
+              "isUnique": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 101
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "4b1f2a3b-4c5d-47e7-f8a9-b0c1d2e3f4a5",
+        "type": "Table",
+        "position": {
+          "x": -0.17014261577884326,
+          "y": -257.9966632875701
+        },
+        "data": {
+          "label": "CALENDAREVENT",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+              "name": "event_id",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "30"
+            },
+            {
+              "id": "d6e7f8a9-b0c1-42d3-e4f5-a6b7c8d9e0f1",
+              "name": "title",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "200"
+            },
+            {
+              "id": "e7f8a9b0-c1d2-43e4-f5a6-b7c8d9e0f1a2",
+              "name": "start_date",
+              "type": "DATE",
+              "isPrimaryKey": false
+            },
+            {
+              "id": "f8a9b0c1-d2e3-44f5-a6b7-c8d9e0f1a2b3",
+              "name": "start_time",
+              "type": "Custom",
+              "isPrimaryKey": false,
+              "size": "TIME"
+            },
+            {
+              "id": "a9b0c1d2-e3f4-45a6-b7c8-d9e0f1a2b3c4",
+              "name": "end_time",
+              "type": "Custom",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "TIME"
+            },
+            {
+              "id": "b0c1d2e3-f4a5-46b7-c8d9-e0f1a2b3c4d5",
+              "name": "location",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "100"
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 176
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "3c2a3b4c-5d6e-48f8-a9b0-c1d2e3f4a5b6",
+        "type": "Table",
+        "position": {
+          "x": 2626.7566196949865,
+          "y": 271.8854583375293
+        },
+        "data": {
+          "label": "SEQUENCINGRUN",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "c1d2e3f4-a5b6-47c8-d9e0-f1a2b3c4d5e6",
+              "name": "run_id",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "30"
+            },
+            {
+              "id": "d2e3f4a5-b6c7-48d9-e0f1-a2b3c4d5e6f7",
+              "name": "run_date",
+              "type": "DATE",
+              "isPrimaryKey": false
+            },
+            {
+              "id": "e3f4a5b6-c7d8-49e0-f1a2-b3c4d5e6f7a8",
+              "name": "fk_DEVICE",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_seqrun_device",
+                "sourceTableId": "c3d4e5f6-a7b8-49c0-d1e2-f3a4b5c6d7e8",
+                "columns": [
+                  {
+                    "id": "fk_d0e1f2a3-b4c5-46d6-e7f8-a9b0c1d2e3f4",
+                    "name": "inventory_number",
+                    "type": "VARCHAR(n)",
+                    "size": "30"
+                  }
+                ]
+              },
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 102
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7",
+        "type": "Table",
+        "position": {
+          "x": 1577.5150137066005,
+          "y": -463.88086847258126
+        },
+        "data": {
+          "label": "SAMPLE",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+              "name": "sample_id",
+              "type": "INT",
+              "position": 0,
+              "isPrimaryKey": true,
+              "isOptional": false
+            },
+            {
+              "id": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0",
+              "name": "hist_sample_id",
+              "type": "VARCHAR(n)",
+              "position": 1,
+              "size": "30",
+              "isPrimaryKey": false
+            },
+            {
+              "id": "b6c7d8e9-f0a1-43b3-c4d5-e6f7a8b9c0d1",
+              "name": "internal_id",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isUnique": true,
+              "size": "30",
+              "position": 2
+            },
+            {
+              "id": "c7d8e9f0-a1b2-44c4-d5e6-f7a8b9c0d1e2",
+              "name": "entry_date",
+              "type": "DATE",
+              "isPrimaryKey": false,
+              "position": 3
+            },
+            {
+              "id": "d8e9f0a1-b2c3-45d5-e6f7-a8b9c0d1e2f3",
+              "name": "material_type",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "20",
+              "position": 4
+            },
+            {
+              "id": "e9f0a1b2-c3d4-46e6-f7a8-b9c0d1e2f3a4",
+              "name": "is_repeat",
+              "type": "Custom",
+              "isPrimaryKey": false,
+              "size": "BOOLEAN",
+              "position": 5
+            },
+            {
+              "id": "f0a1b2c3-d4e5-47f7-a8b9-c0d1e2f3a4b5",
+              "name": "block",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "10",
+              "position": 6
+            },
+            {
+              "id": "a1b2c3d4-e5f6-48a8-b9c0-d1e2f3a4b5c6",
+              "name": "tumor_content",
+              "type": "NUMERIC(p s)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "5, 2",
+              "position": 7
+            },
+            {
+              "id": "b2c3d4e5-f6a7-49b9-c0d1-e2f3a4b5c6d7",
+              "name": "remark",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "255",
+              "position": 8
+            },
+            {
+              "id": "c3d4e5f6-a7b8-40c0-d1e2-f3a4b5c6d7e8",
+              "name": "fk_PATIENT",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_sample_patient",
+                "sourceTableId": "e1f2a3b4-c5d6-47a8-b9c0-d1e2f3a4b5c6",
+                "columns": [
+                  {
+                    "id": "fk_a1b2c3d4-e5f6-47a8-b9c0-d1e2f3a4b5c6",
+                    "name": "patient_id",
+                    "type": "VARCHAR(n)",
+                    "size": "30"
+                  }
+                ]
+              },
+              "isOptional": false,
+              "position": 9
+            },
+            {
+              "id": "d4e5f6a7-b8c9-41d1-e2f3-a4b5c6d7e8f9",
+              "name": "fk_DIAGNOSIS",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_sample_diagnosis",
+                "sourceTableId": "d2e3f4a5-b6c7-48d9-e0f1-a2b3c4d5e6f7",
+                "columns": [
+                  {
+                    "id": "fk_f6a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0",
+                    "name": "diagnosis_id",
+                    "type": "INT"
+                  }
+                ]
+              },
+              "isOptional": false,
+              "position": 10
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 302
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+        "type": "Table",
+        "position": {
+          "x": 1902.0958666711415,
+          "y": -1.1215007664507297
+        },
+        "data": {
+          "label": "PROCESSSTEP",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+              "name": "step_type",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "30"
+            },
+            {
+              "id": "f6a7b8c9-d0e1-43f3-a4b5-c6d7e8f9a0b1",
+              "name": "nucleic_acid_type",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "10"
+            },
+            {
+              "id": "a7b8c9d0-e1f2-44a4-b5c6-d7e8f9a0b1c2",
+              "name": "step_date",
+              "type": "DATE",
+              "isPrimaryKey": false
+            },
+            {
+              "id": "b8c9d0e1-f2a3-45b5-c6d7-e8f9a0b1c2d3",
+              "name": "remark",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "255"
+            },
+            {
+              "id": "c9d0e1f2-a3b4-46c6-d7e8-f9a0b1c2d3e4",
+              "name": "fk_SAMPLE",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_processstep_sample",
+                "sourceTableId": "2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7",
+                "columns": [
+                  {
+                    "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                    "name": "sample_id",
+                    "type": "INT"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            },
+            {
+              "id": "d0e1f2a3-b4c5-47d7-e8f9-a0b1c2d3e4f5",
+              "name": "fk_EMPLOYEE",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_processstep_employee",
+                "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+                "columns": [
+                  {
+                    "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                    "name": "initials",
+                    "type": "VARCHAR(n)",
+                    "size": "10"
+                  }
+                ]
+              },
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false,
+          "isWeak": true
+        },
+        "measured": {
+          "width": 240,
+          "height": 178
+        },
+        "selected": true,
+        "dragging": false
+      },
+      {
+        "id": "0f5d6e7f-8a9b-41c1-d2e3-f4a5b6c7d8e9",
+        "type": "Table",
+        "position": {
+          "x": 2318.958473095901,
+          "y": -358.791067593121
+        },
+        "data": {
+          "label": "SECTIONING",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "e1f2a3b4-c5d6-48e8-f9a0-b1c2d3e4f5a6",
+              "name": "section_count",
+              "type": "INT",
+              "isPrimaryKey": false
+            },
+            {
+              "id": "f2a3b4c5-d6e7-48f9-a0b1-c2d3e4f5a6b7",
+              "name": "fk_PROCESSSTEP",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_sectioning_processstep",
+                "sourceTableId": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+                "columns": [
+                  {
+                    "id": "fk_e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+                    "name": "step_type",
+                    "type": "VARCHAR(n)",
+                    "size": "30"
+                  },
+                  {
+                    "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                    "name": "sample_id",
+                    "type": "INT"
+                  },
+                  {
+                    "id": "fk_f6a7b8c9-d0e1-43f3-a4b5-c6d7e8f9a0b1",
+                    "name": "nucleic_acid_type",
+                    "type": "VARCHAR(n)",
+                    "size": "10"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false,
+          "isWeak": true
+        },
+        "measured": {
+          "width": 240,
+          "height": 109
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "9f6e7f8a-9b0c-42d2-e3f4-a5b6c7d8e9f0",
+        "type": "Table",
+        "position": {
+          "x": 2326.3177709599095,
+          "y": -234.9222226399472
+        },
+        "data": {
+          "label": "ISOLATION",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "a3b4c5d6-e7f8-49a0-b1c2-d3e4f5a6b7c8",
+              "name": "concentration",
+              "type": "NUMERIC(p s)",
+              "isPrimaryKey": false,
+              "size": "8, 2"
+            },
+            {
+              "id": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+              "name": "negative_control_ltb",
+              "type": "Custom",
+              "isPrimaryKey": false,
+              "size": "BOOLEAN"
+            },
+            {
+              "id": "c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+              "name": "fk_PROCESSSTEP",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_isolation_processstep",
+                "sourceTableId": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+                "columns": [
+                  {
+                    "id": "fk_e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+                    "name": "step_type",
+                    "type": "VARCHAR(n)",
+                    "size": "30"
+                  },
+                  {
+                    "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                    "name": "sample_id",
+                    "type": "INT"
+                  },
+                  {
+                    "id": "fk_f6a7b8c9-d0e1-43f3-a4b5-c6d7e8f9a0b1",
+                    "name": "nucleic_acid_type",
+                    "type": "VARCHAR(n)",
+                    "size": "10"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false,
+          "isWeak": true
+        },
+        "measured": {
+          "width": 240,
+          "height": 134
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "8f7f8a9b-0c1d-43e3-f4a5-b6c7d8e9f0a1",
+        "type": "Table",
+        "position": {
+          "x": 2326.6232721739234,
+          "y": -84.87091224419014
+        },
+        "data": {
+          "label": "LIBRARY_PREP",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "d6e7f8a9-b0c1-42d3-e4f5-a6b7c8d9e0f1",
+              "name": "index_i7",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "20"
+            },
+            {
+              "id": "e7f8a9b0-c1d2-43e4-f5a6-b7c8d9e0f1a2",
+              "name": "index_i5",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "20"
+            },
+            {
+              "id": "f8a9b0c1-d2e3-44f5-a6b7-c8d9e0f1a2b3",
+              "name": "conc_quantus",
+              "type": "NUMERIC(p s)",
+              "isPrimaryKey": false,
+              "size": "8, 2"
+            },
+            {
+              "id": "a9b0c1d2-e3f4-45a6-b7c8-d9e0f1a2b3c4",
+              "name": "conc_tapestation",
+              "type": "NUMERIC(p s)",
+              "isPrimaryKey": false,
+              "size": "8, 2"
+            },
+            {
+              "id": "b0c1d2e3-f4a5-46b7-c8d9-e0f1a2b3c4d5",
+              "name": "fragment_length_bp",
+              "type": "INT",
+              "isPrimaryKey": false
+            },
+            {
+              "id": "c1d2e3f4-a5b6-47c8-d9e0-f1a2b3c4d5e6",
+              "name": "dna_volume_ul",
+              "type": "NUMERIC(p s)",
+              "isPrimaryKey": false,
+              "size": "8, 2"
+            },
+            {
+              "id": "d2e3f4a5-b6c7-48d9-e0f1-a2b3c4d5e6f7",
+              "name": "h2o_volume_ul",
+              "type": "NUMERIC(p s)",
+              "isPrimaryKey": false,
+              "size": "8, 2"
+            },
+            {
+              "id": "e3f4a5b6-c7d8-49e0-f1a2-b3c4d5e6f7a8",
+              "name": "input_ng",
+              "type": "NUMERIC(p s)",
+              "isPrimaryKey": false,
+              "size": "8, 2"
+            },
+            {
+              "id": "f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+              "name": "upcr_spec",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "50"
+            },
+            {
+              "id": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0",
+              "name": "gender_check_date",
+              "type": "DATE",
+              "isPrimaryKey": false,
+              "isOptional": true
+            },
+            {
+              "id": "b6c7d8e9-f0a1-43b3-c4d5-e6f7a8b9c0d1",
+              "name": "block_remark",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "255"
+            },
+            {
+              "id": "c7d8e9f0-a1b2-44c4-d5e6-f7a8b9c0d1e2",
+              "name": "dilution_remark",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "255"
+            },
+            {
+              "id": "d8e9f0a1-b2c3-45d5-e6f7-a8b9c0d1e2f3",
+              "name": "comment",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "255"
+            },
+            {
+              "id": "e9f0a1b2-c3d4-46e6-f7a8-b9c0d1e2f3a4",
+              "name": "fk_PROCESSSTEP",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_libprep_processstep",
+                "sourceTableId": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+                "columns": [
+                  {
+                    "id": "fk_e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+                    "name": "step_type",
+                    "type": "VARCHAR(n)",
+                    "size": "30"
+                  },
+                  {
+                    "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                    "name": "sample_id",
+                    "type": "INT"
+                  },
+                  {
+                    "id": "fk_f6a7b8c9-d0e1-43f3-a4b5-c6d7e8f9a0b1",
+                    "name": "nucleic_acid_type",
+                    "type": "VARCHAR(n)",
+                    "size": "10"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            },
+            {
+              "id": "f0a1b2c3-d4e5-47f7-a8b9-c0d1e2f3a4b5",
+              "name": "fk_SEQUENCINGRUN",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_libprep_seqrun",
+                "sourceTableId": "3c2a3b4c-5d6e-48f8-a9b0-c1d2e3f4a5b6",
+                "columns": [
+                  {
+                    "id": "fk_c1d2e3f4-a5b6-47c8-d9e0-f1a2b3c4d5e6",
+                    "name": "run_id",
+                    "type": "VARCHAR(n)",
+                    "size": "30"
+                  }
+                ]
+              },
+              "isOptional": false
+            },
+            {
+              "id": "a1b2c3d4-e5f6-48a8-b9c0-d1e2f3a4b5c6",
+              "name": "fk_EMPLOYEE_gender",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_libprep_gender_emp",
+                "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+                "columns": [
+                  {
+                    "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                    "name": "initials",
+                    "type": "VARCHAR(n)",
+                    "size": "10"
+                  }
+                ]
+              },
+              "isOptional": true
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false,
+          "isWeak": true
+        },
+        "measured": {
+          "width": 240,
+          "height": 460
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "7f8a9b0c-1d2e-44f4-a5b6-c7d8e9f0a1b2",
+        "type": "Table",
+        "position": {
+          "x": 2324.0812727781317,
+          "y": 392.2611808040461
+        },
+        "data": {
+          "label": "SEQUENCING_LOADING",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "b2c3d4e5-f6a7-49b9-c0d1-e2f3a4b5c6d7",
+              "name": "measured_conc_qubit",
+              "type": "NUMERIC(p s)",
+              "isPrimaryKey": false,
+              "size": "8, 2"
+            },
+            {
+              "id": "c3d4e5f6-a7b8-40c0-d1e2-f3a4b5c6d7e8",
+              "name": "dilution_factor",
+              "type": "NUMERIC(p s)",
+              "isPrimaryKey": false,
+              "size": "8, 2"
+            },
+            {
+              "id": "d4e5f6a7-b8c9-41d1-e2f3-a4b5c6d7e8f9",
+              "name": "sample_conc",
+              "type": "NUMERIC(p s)",
+              "isPrimaryKey": false,
+              "size": "8, 2"
+            },
+            {
+              "id": "e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+              "name": "estimated_library_size_bp",
+              "type": "INT",
+              "isPrimaryKey": false
+            },
+            {
+              "id": "f6a7b8c9-d0e1-43f3-a4b5-c6d7e8f9a0b1",
+              "name": "molarity_nm",
+              "type": "NUMERIC(p s)",
+              "isPrimaryKey": false,
+              "size": "8, 2"
+            },
+            {
+              "id": "a7b8c9d0-e1f2-44a4-b5c6-d7e8f9a0b1c2",
+              "name": "final_4nm",
+              "type": "NUMERIC(p s)",
+              "isPrimaryKey": false,
+              "size": "8, 2"
+            },
+            {
+              "id": "b8c9d0e1-f2a3-45b5-c6d7-e8f9a0b1c2d3",
+              "name": "library_ul",
+              "type": "NUMERIC(p s)",
+              "isPrimaryKey": false,
+              "size": "8, 2"
+            },
+            {
+              "id": "c9d0e1f2-a3b4-46c6-d7e8-f9a0b1c2d3e4",
+              "name": "reads",
+              "type": "BIGINT",
+              "isPrimaryKey": false
+            },
+            {
+              "id": "d0e1f2a3-b4c5-47d7-e8f9-a0b1c2d3e4f5",
+              "name": "ffpe_bp",
+              "type": "INT",
+              "isPrimaryKey": false,
+              "isOptional": true
+            },
+            {
+              "id": "e1f2a3b4-c5d6-48e8-f9a0-b1c2d3e4f5a6",
+              "name": "ccfna_bp",
+              "type": "INT",
+              "isPrimaryKey": false,
+              "isOptional": true
+            },
+            {
+              "id": "f2a3b4c5-d6e7-48f9-a0b1-c2d3e4f5a6b7",
+              "name": "fk_PROCESSSTEP",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_seqload_processstep",
+                "sourceTableId": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+                "columns": [
+                  {
+                    "id": "fk_e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+                    "name": "step_type",
+                    "type": "VARCHAR(n)",
+                    "size": "30"
+                  },
+                  {
+                    "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                    "name": "sample_id",
+                    "type": "INT"
+                  },
+                  {
+                    "id": "fk_f6a7b8c9-d0e1-43f3-a4b5-c6d7e8f9a0b1",
+                    "name": "nucleic_acid_type",
+                    "type": "VARCHAR(n)",
+                    "size": "10"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false,
+          "isWeak": true
+        },
+        "measured": {
+          "width": 240,
+          "height": 350
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "6a9b0c1d-2e3f-45a5-b6c7-d8e9f0a1b2c3",
+        "type": "Table",
+        "position": {
+          "x": 1939.2622881183356,
+          "y": -238.72771378380503
+        },
+        "data": {
+          "label": "USES_REAGENT",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "a3b4c5d6-e7f8-49a0-b1c2-d3e4f5a6b7c8",
+              "name": "quantity_used",
+              "type": "NUMERIC(p s)",
+              "isPrimaryKey": false,
+              "size": "10, 2"
+            },
+            {
+              "id": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+              "name": "unit",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "30"
+            },
+            {
+              "id": "c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+              "name": "fk_REAGENT_LOT",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_usesreagent_lot",
+                "sourceTableId": "78c9d0e1-f2a3-44b4-c5d6-e7f8a9b0c1d2",
+                "columns": [
+                  {
+                    "id": "fk_e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+                    "name": "lot_id",
+                    "type": "VARCHAR(n)",
+                    "size": "30"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            },
+            {
+              "id": "d6e7f8a9-b0c1-42d3-e4f5-a6b7c8d9e0f1",
+              "name": "fk_PROCESSSTEP",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_usesreagent_processstep",
+                "sourceTableId": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+                "columns": [
+                  {
+                    "id": "fk_e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+                    "name": "step_type",
+                    "type": "VARCHAR(n)",
+                    "size": "30"
+                  },
+                  {
+                    "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                    "name": "sample_id",
+                    "type": "INT"
+                  },
+                  {
+                    "id": "fk_f6a7b8c9-d0e1-43f3-a4b5-c6d7e8f9a0b1",
+                    "name": "nucleic_acid_type",
+                    "type": "VARCHAR(n)",
+                    "size": "10"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false,
+          "isWeak": true
+        },
+        "measured": {
+          "width": 240,
+          "height": 159
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "5b0c1d2e-3f4a-46b6-c7d8-e9f0a1b2c3d4",
+        "type": "Table",
+        "position": {
+          "x": 1297.8252401060727,
+          "y": 741.2251535922483
+        },
+        "data": {
+          "label": "PROFICIENCYTEST",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "e7f8a9b0-c1d2-43e4-f5a6-b7c8d9e0f1a2",
+              "name": "proficiency_test_id",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "30",
+              "position": 0
+            },
+            {
+              "id": "f8a9b0c1-d2e3-44f5-a6b7-c8d9e0f1a2b3",
+              "name": "provider",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "150",
+              "position": 1
+            },
+            {
+              "id": "a9b0c1d2-e3f4-45a6-b7c8-d9e0f1a2b3c4",
+              "name": "proficiency_test_year",
+              "type": "INT",
+              "isPrimaryKey": false,
+              "position": 2
+            },
+            {
+              "id": "b0c1d2e3-f4a5-46b7-c8d9-e0f1a2b3c4d5",
+              "name": "fk_METHOD",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_proftest_method",
+                "sourceTableId": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0",
+                "columns": [
+                  {
+                    "id": "fk_b0c1d2e3-f4a5-46b7-c8d9-e0f1a2b3c4d5",
+                    "name": "method_id",
+                    "type": "INT"
+                  }
+                ]
+              },
+              "position": 3
+            },
+            {
+              "id": "c1d2e3f4-a5b6-47c8-d9e0-f1a2b3c4d5e6",
+              "name": "fk_EMPLOYEE",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_proftest_employee",
+                "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+                "columns": [
+                  {
+                    "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                    "name": "initials",
+                    "type": "VARCHAR(n)",
+                    "size": "10"
+                  }
+                ]
+              },
+              "isOptional": false,
+              "position": 4
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 152
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "4c1d2e3f-4a5b-47c7-d8e9-f0a1b2c3d4e5",
+        "type": "Table",
+        "position": {
+          "x": 529.3652909491681,
+          "y": 798.0455294552047
+        },
+        "data": {
+          "label": "EXTERNALCONTROL",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "d2e3f4a5-b6c7-48d9-e0f1-a2b3c4d5e6f7",
+              "name": "control_id",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "30"
+            },
+            {
+              "id": "e3f4a5b6-c7d8-49e0-f1a2-b3c4d5e6f7a8",
+              "name": "externalcontrol_name",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "150"
+            },
+            {
+              "id": "f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+              "name": "ex_contr_date",
+              "type": "DATE",
+              "isPrimaryKey": false
+            },
+            {
+              "id": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0",
+              "name": "result",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "255"
+            },
+            {
+              "id": "b6c7d8e9-f0a1-43b3-c4d5-e6f7a8b9c0d1",
+              "name": "fk_METHOD",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_extctrl_method",
+                "sourceTableId": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0",
+                "columns": [
+                  {
+                    "id": "fk_b0c1d2e3-f4a5-46b7-c8d9-e0f1a2b3c4d5",
+                    "name": "method_id",
+                    "type": "INT"
+                  }
+                ]
+              }
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 152
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "3d2e3f4a-5b6c-48d8-e9f0-a1b2c3d4e5f6",
+        "type": "Table",
+        "position": {
+          "x": 2637.9771072247772,
+          "y": 623.9483493672585
+        },
+        "data": {
+          "label": "MAINTENANCE",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "c7d8e9f0-a1b2-44c4-d5e6-f7a8b9c0d1e2",
+              "name": "maintenance_date",
+              "type": "DATE",
+              "isPrimaryKey": true,
+              "isOptional": false
+            },
+            {
+              "id": "d8e9f0a1-b2c3-45d5-e6f7-a8b9c0d1e2f3",
+              "name": "maintenance_type",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "255"
+            },
+            {
+              "id": "e9f0a1b2-c3d4-46e6-f7a8-b9c0d1e2f3a4",
+              "name": "fk_DEVICE",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_maint_device",
+                "sourceTableId": "c3d4e5f6-a7b8-49c0-d1e2-f3a4b5c6d7e8",
+                "columns": [
+                  {
+                    "id": "fk_d0e1f2a3-b4c5-46d6-e7f8-a9b0c1d2e3f4",
+                    "name": "inventory_number",
+                    "type": "VARCHAR(n)",
+                    "size": "30"
+                  }
+                ]
+              },
+              "isOptional": false,
+              "isPrimaryKey": true
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false,
+          "isWeak": true
+        },
+        "measured": {
+          "width": 240,
+          "height": 102
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "2e3f4a5b-6c7d-49e9-f0a1-b2c3d4e5f6a7",
+        "type": "Table",
+        "position": {
+          "x": 945.3187259121893,
+          "y": -480.3782987567547
+        },
+        "data": {
+          "label": "DOCUMENT",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "f0a1b2c3-d4e5-47f7-a8b9-c0d1e2f3a4b5",
+              "name": "document_id",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "30"
+            },
+            {
+              "id": "a1b2c3d4-e5f6-48a8-b9c0-d1e2f3a4b5c6",
+              "name": "title",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "100"
+            },
+            {
+              "id": "b2c3d4e5-f6a7-49b9-c0d1-e2f3a4b5c6d7",
+              "name": "document_type",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "50"
+            },
+            {
+              "id": "c3d4e5f6-a7b8-40c0-d1e2-f3a4b5c6d7e8",
+              "name": "path",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "255"
+            },
+            {
+              "id": "d4e5f6a7-b8c9-41d1-e2f3-a4b5c6d7e8f9",
+              "name": "document_date",
+              "type": "DATE",
+              "isPrimaryKey": false
+            },
+            {
+              "id": "e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+              "name": "fk_EMPLOYEE",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_doc_employee",
+                "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+                "columns": [
+                  {
+                    "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                    "name": "initials",
+                    "type": "VARCHAR(n)",
+                    "size": "10"
+                  }
+                ]
+              }
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 177
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "1f4a5b6c-7d8e-40f0-a1b2-c3d4e5f6a7b8",
+        "type": "Table",
+        "position": {
+          "x": 1663.75364313607,
+          "y": 539.4417254875634
+        },
+        "data": {
+          "label": "ANNOUNCEMENT",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "f6a7b8c9-d0e1-43f3-a4b5-c6d7e8f9a0b1",
+              "name": "announcement_id",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "30"
+            },
+            {
+              "id": "a7b8c9d0-e1f2-44a4-b5c6-d7e8f9a0b1c2",
+              "name": "title",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "200"
+            },
+            {
+              "id": "b8c9d0e1-f2a3-45b5-c6d7-e8f9a0b1c2d3",
+              "name": "created_at",
+              "type": "Custom",
+              "isPrimaryKey": false,
+              "size": "TIMESTAMP"
+            },
+            {
+              "id": "c9d0e1f2-a3b4-46c6-d7e8-f9a0b1c2d3e4",
+              "name": "valid_until",
+              "type": "DATE",
+              "isPrimaryKey": false,
+              "isOptional": true
+            },
+            {
+              "id": "d0e1f2a3-b4c5-47d7-e8f9-a0b1c2d3e4f5",
+              "name": "priority",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "20"
+            },
+            {
+              "id": "e1f2a3b4-c5d6-48e8-f9a0-b1c2d3e4f5a6",
+              "name": "body",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "1000",
+              "position": 0
+            },
+            {
+              "id": "f2a3b4c5-d6e7-48f9-a0b1-c2d3e4f5a6b7",
+              "name": "fk_EMPLOYEE",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_ann_employee",
+                "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+                "columns": [
+                  {
+                    "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                    "name": "initials",
+                    "type": "VARCHAR(n)",
+                    "size": "10"
+                  }
+                ]
+              },
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 202
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "0a5b6c7d-8e9f-41a1-b2c3-d4e5f6a7b8c9",
+        "type": "Table",
+        "position": {
+          "x": 869.5273709509582,
+          "y": -254.9013411656765
+        },
+        "data": {
+          "label": "NOTIFICATION",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "a3b4c5d6-e7f8-49a0-b1c2-d3e4f5a6b7c8",
+              "name": "notification_id",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "30"
+            },
+            {
+              "id": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+              "name": "body",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "size": "1000"
+            },
+            {
+              "id": "c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+              "name": "created_at",
+              "type": "Custom",
+              "isPrimaryKey": false,
+              "size": "TIMESTAMP"
+            },
+            {
+              "id": "d6e7f8a9-b0c1-42d3-e4f5-a6b7c8d9e0f1",
+              "name": "is_read",
+              "type": "Custom",
+              "isPrimaryKey": false,
+              "size": "BOOLEAN"
+            },
+            {
+              "id": "e7f8a9b0-c1d2-43e4-f5a6-b7c8d9e0f1a2",
+              "name": "notification_type",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": false,
+              "isOptional": true,
+              "size": "50"
+            },
+            {
+              "id": "f8a9b0c1-d2e3-44f5-a6b7-c8d9e0f1a2b3",
+              "name": "fk_EMPLOYEE",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_notif_employee",
+                "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+                "columns": [
+                  {
+                    "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                    "name": "initials",
+                    "type": "VARCHAR(n)",
+                    "size": "10"
+                  }
+                ]
+              },
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false
+        },
+        "measured": {
+          "width": 240,
+          "height": 177
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "f6b7c8d9-e0f1-42b2-c3d4-e5f6a7b8c9d0",
+        "type": "Table",
+        "position": {
+          "x": 22.09748841372675,
+          "y": 503.22530146688604
+        },
+        "data": {
+          "label": "HAS_ROLE",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "a9b0c1d2-e3f4-45a6-b7c8-d9e0f1a2b3c4",
+              "name": "fk_EMPLOYEE",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_hasrole_emp",
+                "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+                "columns": [
+                  {
+                    "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                    "name": "initials",
+                    "type": "VARCHAR(n)",
+                    "size": "10"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            },
+            {
+              "id": "b0c1d2e3-f4a5-46b7-c8d9-e0f1a2b3c4d5",
+              "name": "fk_ROLE",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_hasrole_role",
+                "sourceTableId": "69d0e1f2-a3b4-45c5-d6e7-f8a9b0c1d2e3",
+                "columns": [
+                  {
+                    "id": "fk_c9d0e1f2-a3b4-46c6-d7e8-f9a0b1c2d3e4",
+                    "name": "role_id",
+                    "type": "INT"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false,
+          "isWeak": true
+        },
+        "measured": {
+          "width": 240,
+          "height": 78
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "e7c8d9e0-f1a2-43c3-d4e5-f6a7b8c9d0e1",
+        "type": "Table",
+        "position": {
+          "x": 147.52019254137153,
+          "y": 177.0453956787844
+        },
+        "data": {
+          "label": "COMPRISES_PERMISSION",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "c1d2e3f4-a5b6-47c8-d9e0-f1a2b3c4d5e6",
+              "name": "fk_ROLE",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_comperm_role",
+                "sourceTableId": "69d0e1f2-a3b4-45c5-d6e7-f8a9b0c1d2e3",
+                "columns": [
+                  {
+                    "id": "fk_c9d0e1f2-a3b4-46c6-d7e8-f9a0b1c2d3e4",
+                    "name": "role_id",
+                    "type": "INT"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "position": 0
+            },
+            {
+              "id": "d2e3f4a5-b6c7-48d9-e0f1-a2b3c4d5e6f7",
+              "name": "fk_PERMISSION",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_comperm_perm",
+                "sourceTableId": "5a0e1f2a-3b4c-46d6-e7f8-a9b0c1d2e3f4",
+                "columns": [
+                  {
+                    "id": "fk_f2a3b4c5-d6e7-48f9-a0b1-c2d3e4f5a6b7",
+                    "name": "permission_id",
+                    "type": "INT"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false,
+          "isWeak": true
+        },
+        "measured": {
+          "width": 240,
+          "height": 78
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "d8d9e0f1-a2b3-44d4-e5f6-a7b8c9d0e1f2",
+        "type": "Table",
+        "position": {
+          "x": 958.0700930706143,
+          "y": 143.07716133507884
+        },
+        "data": {
+          "label": "PARTICIPATES_IN",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "e3f4a5b6-c7d8-49e0-f1a2-b3c4d5e6f7a8",
+              "name": "fk_EMPLOYEE",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_part_emp",
+                "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+                "columns": [
+                  {
+                    "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                    "name": "initials",
+                    "type": "VARCHAR(n)",
+                    "size": "10"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            },
+            {
+              "id": "f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+              "name": "fk_CALENDAREVENT",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_part_event",
+                "sourceTableId": "4b1f2a3b-4c5d-47e7-f8a9-b0c1d2e3f4a5",
+                "columns": [
+                  {
+                    "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                    "name": "event_id",
+                    "type": "VARCHAR(n)",
+                    "size": "30"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false,
+          "isWeak": true
+        },
+        "measured": {
+          "width": 240,
+          "height": 78
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "c9e0f1a2-b3c4-45e5-f6a7-b8c9d0e1f2a3",
+        "type": "Table",
+        "position": {
+          "x": 1595.2435472458126,
+          "y": 180.50083770266187
+        },
+        "data": {
+          "label": "EMPLOYEE_PHONE",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0",
+              "name": "phone",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "50"
+            },
+            {
+              "id": "b6c7d8e9-f0a1-43b3-c4d5-e6f7a8b9c0d1",
+              "name": "fk_EMPLOYEE",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_empphone_emp",
+                "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+                "columns": [
+                  {
+                    "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                    "name": "initials",
+                    "type": "VARCHAR(n)",
+                    "size": "10"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false,
+          "isWeak": true
+        },
+        "measured": {
+          "width": 240,
+          "height": 78
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "b0f1a2b3-c4d5-46f6-a7b8-c9d0e1f2a3b4",
+        "type": "Table",
+        "position": {
+          "x": 2649.5342993521535,
+          "y": -555.7919705503901
+        },
+        "data": {
+          "label": "PANEL_TARGET_GENES",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "c7d8e9f0-a1b2-44c4-d5e6-f7a8b9c0d1e2",
+              "name": "target_genes",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "50"
+            },
+            {
+              "id": "d8e9f0a1-b2c3-45d5-e6f7-a8b9c0d1e2f3",
+              "name": "fk_PANEL",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_panelgenes_panel",
+                "sourceTableId": "96a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0",
+                "columns": [
+                  {
+                    "id": "fk_b6c7d8e9-f0a1-43b3-c4d5-e6f7a8b9c0d1",
+                    "name": "panel_id",
+                    "type": "INT"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false,
+          "isWeak": true
+        },
+        "measured": {
+          "width": 240,
+          "height": 78
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "a1a2b3c4-d5e6-47a7-b8c9-d0e1f2a3b4c5",
+        "type": "Table",
+        "position": {
+          "x": 2662.7828194644917,
+          "y": -697.9684043279292
+        },
+        "data": {
+          "label": "PANEL_CATEGORIES",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "e9f0a1b2-c3d4-46e6-f7a8-b9c0d1e2f3a4",
+              "name": "categories",
+              "type": "VARCHAR(n)",
+              "isPrimaryKey": true,
+              "isOptional": false,
+              "size": "50"
+            },
+            {
+              "id": "f0a1b2c3-d4e5-47f7-a8b9-c0d1e2f3a4b5",
+              "name": "fk_PANEL",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_panelcat_panel",
+                "sourceTableId": "96a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0",
+                "columns": [
+                  {
+                    "id": "fk_b6c7d8e9-f0a1-43b3-c4d5-e6f7a8b9c0d1",
+                    "name": "panel_id",
+                    "type": "INT"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false,
+          "isWeak": true
+        },
+        "measured": {
+          "width": 240,
+          "height": 78
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "92b3c4d5-e6f7-48b8-c9d0-e1f2a3b4c5d6",
+        "type": "Table",
+        "position": {
+          "x": 1945.138460429884,
+          "y": -692.6050578586376
+        },
+        "data": {
+          "label": "SAMPLE_PANEL",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "a1b2c3d4-e5f6-48a8-b9c0-d1e2f3a4b5c6",
+              "name": "fk_SAMPLE",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_samplepanel_sample",
+                "sourceTableId": "2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7",
+                "columns": [
+                  {
+                    "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                    "name": "sample_id",
+                    "type": "INT"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            },
+            {
+              "id": "b2c3d4e5-f6a7-49b9-c0d1-e2f3a4b5c6d7",
+              "name": "fk_PANEL",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_samplepanel_panel",
+                "sourceTableId": "96a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0",
+                "columns": [
+                  {
+                    "id": "fk_b6c7d8e9-f0a1-43b3-c4d5-e6f7a8b9c0d1",
+                    "name": "panel_id",
+                    "type": "INT"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false,
+          "isWeak": true
+        },
+        "measured": {
+          "width": 240,
+          "height": 78
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "83c4d5e6-f7a8-49c9-d0e1-f2a3b4c5d6e7",
+        "type": "Table",
+        "position": {
+          "x": 998.1623239233325,
+          "y": 608.9122999116064
+        },
+        "data": {
+          "label": "SAMPLE_METHOD",
+          "isConnectable": false,
+          "columns": [
+            {
+              "id": "c3d4e5f6-a7b8-40c0-d1e2-f3a4b5c6d7e8",
+              "name": "fk_SAMPLE",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_samplemethod_sample",
+                "sourceTableId": "2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7",
+                "columns": [
+                  {
+                    "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                    "name": "sample_id",
+                    "type": "INT"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            },
+            {
+              "id": "d4e5f6a7-b8c9-41d1-e2f3-a4b5c6d7e8f9",
+              "name": "fk_METHOD",
+              "type": "None",
+              "isForeignKey": true,
+              "foreignKeyProps": {
+                "foreignKeyGroupId": "fkg_samplemethod_method",
+                "sourceTableId": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0",
+                "columns": [
+                  {
+                    "id": "fk_b0c1d2e3-f4a5-46b7-c8d9-e0f1a2b3c4d5",
+                    "name": "method_id",
+                    "type": "INT"
+                  }
+                ]
+              },
+              "isPrimaryKey": true,
+              "isOptional": false
+            }
+          ],
+          "numberOfGroups": 0,
+          "isSelected": false,
+          "isWeak": true
+        },
+        "measured": {
+          "width": 240,
+          "height": 78
+        },
+        "selected": false,
+        "dragging": false
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1f2a3b4-c5d6-47a8-b9c0-d1e2f3a4b5c6->2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7_fkg_sample_patient",
+        "type": "Relational",
+        "source": "e1f2a3b4-c5d6-47a8-b9c0-d1e2f3a4b5c6",
+        "targetHandle": "foreign-key-handle-fkg_sample_patient",
+        "target": "2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_sample_patient",
+            "sourceTableId": "e1f2a3b4-c5d6-47a8-b9c0-d1e2f3a4b5c6",
+            "columns": [
+              {
+                "id": "fk_a1b2c3d4-e5f6-47a8-b9c0-d1e2f3a4b5c6",
+                "name": "patient_id",
+                "type": "VARCHAR(n)",
+                "size": "30"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d2e3f4a5-b6c7-48d9-e0f1-a2b3c4d5e6f7->2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7_fkg_sample_diagnosis",
+        "type": "Relational",
+        "source": "d2e3f4a5-b6c7-48d9-e0f1-a2b3c4d5e6f7",
+        "targetHandle": "foreign-key-handle-fkg_sample_diagnosis",
+        "target": "2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_sample_diagnosis",
+            "sourceTableId": "d2e3f4a5-b6c7-48d9-e0f1-a2b3c4d5e6f7",
+            "columns": [
+              {
+                "id": "fk_f6a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0",
+                "name": "diagnosis_id",
+                "type": "INT"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c3d4e5f6-a7b8-49c0-d1e2-f3a4b5c6d7e8->3c2a3b4c-5d6e-48f8-a9b0-c1d2e3f4a5b6_fkg_seqrun_device",
+        "type": "Relational",
+        "source": "c3d4e5f6-a7b8-49c0-d1e2-f3a4b5c6d7e8",
+        "targetHandle": "foreign-key-handle-fkg_seqrun_device",
+        "target": "3c2a3b4c-5d6e-48f8-a9b0-c1d2e3f4a5b6",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_seqrun_device",
+            "sourceTableId": "c3d4e5f6-a7b8-49c0-d1e2-f3a4b5c6d7e8",
+            "columns": [
+              {
+                "id": "fk_d0e1f2a3-b4c5-46d6-e7f8-a9b0c1d2e3f4",
+                "name": "inventory_number",
+                "type": "VARCHAR(n)",
+                "size": "30"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "87b8c9d0-e1f2-43a3-b4c5-d6e7f8a9b0c1->78c9d0e1-f2a3-44b4-c5d6-e7f8a9b0c1d2_fkg_reagent_lot_article",
+        "type": "Relational",
+        "source": "87b8c9d0-e1f2-43a3-b4c5-d6e7f8a9b0c1",
+        "targetHandle": "foreign-key-handle-fkg_reagent_lot_article",
+        "target": "78c9d0e1-f2a3-44b4-c5d6-e7f8a9b0c1d2",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_reagent_lot_article",
+            "sourceTableId": "87b8c9d0-e1f2-43a3-b4c5-d6e7f8a9b0c1",
+            "columns": [
+              {
+                "id": "fk_e9f0a1b2-c3d4-46e6-f7a8-b9c0d1e2f3a4",
+                "name": "article_number",
+                "type": "VARCHAR(n)",
+                "size": "30"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7->1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8_fkg_processstep_sample",
+        "type": "Relational",
+        "source": "2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7",
+        "targetHandle": "foreign-key-handle-fkg_processstep_sample",
+        "target": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_processstep_sample",
+            "sourceTableId": "2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7",
+            "columns": [
+              {
+                "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                "name": "sample_id",
+                "type": "INT"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9->1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8_fkg_processstep_employee",
+        "type": "Relational",
+        "source": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+        "targetHandle": "foreign-key-handle-fkg_processstep_employee",
+        "target": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_processstep_employee",
+            "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+            "columns": [
+              {
+                "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                "name": "initials",
+                "type": "VARCHAR(n)",
+                "size": "10"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8->0f5d6e7f-8a9b-41c1-d2e3-f4a5b6c7d8e9_fkg_sectioning_processstep",
+        "type": "Relational",
+        "source": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+        "targetHandle": "foreign-key-handle-fkg_sectioning_processstep",
+        "target": "0f5d6e7f-8a9b-41c1-d2e3-f4a5b6c7d8e9",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_sectioning_processstep",
+            "sourceTableId": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+            "columns": [
+              {
+                "id": "fk_e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+                "name": "step_type",
+                "type": "VARCHAR(n)",
+                "size": "30"
+              },
+              {
+                "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                "name": "sample_id",
+                "type": "INT"
+              },
+              {
+                "id": "fk_f6a7b8c9-d0e1-43f3-a4b5-c6d7e8f9a0b1",
+                "name": "nucleic_acid_type",
+                "type": "VARCHAR(n)",
+                "size": "10"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8->9f6e7f8a-9b0c-42d2-e3f4-a5b6c7d8e9f0_fkg_isolation_processstep",
+        "type": "Relational",
+        "source": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+        "targetHandle": "foreign-key-handle-fkg_isolation_processstep",
+        "target": "9f6e7f8a-9b0c-42d2-e3f4-a5b6c7d8e9f0",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_isolation_processstep",
+            "sourceTableId": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+            "columns": [
+              {
+                "id": "fk_e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+                "name": "step_type",
+                "type": "VARCHAR(n)",
+                "size": "30"
+              },
+              {
+                "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                "name": "sample_id",
+                "type": "INT"
+              },
+              {
+                "id": "fk_f6a7b8c9-d0e1-43f3-a4b5-c6d7e8f9a0b1",
+                "name": "nucleic_acid_type",
+                "type": "VARCHAR(n)",
+                "size": "10"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8->8f7f8a9b-0c1d-43e3-f4a5-b6c7d8e9f0a1_fkg_libprep_processstep",
+        "type": "Relational",
+        "source": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+        "targetHandle": "foreign-key-handle-fkg_libprep_processstep",
+        "target": "8f7f8a9b-0c1d-43e3-f4a5-b6c7d8e9f0a1",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_libprep_processstep",
+            "sourceTableId": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+            "columns": [
+              {
+                "id": "fk_e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+                "name": "step_type",
+                "type": "VARCHAR(n)",
+                "size": "30"
+              },
+              {
+                "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                "name": "sample_id",
+                "type": "INT"
+              },
+              {
+                "id": "fk_f6a7b8c9-d0e1-43f3-a4b5-c6d7e8f9a0b1",
+                "name": "nucleic_acid_type",
+                "type": "VARCHAR(n)",
+                "size": "10"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3c2a3b4c-5d6e-48f8-a9b0-c1d2e3f4a5b6->8f7f8a9b-0c1d-43e3-f4a5-b6c7d8e9f0a1_fkg_libprep_seqrun",
+        "type": "Relational",
+        "source": "3c2a3b4c-5d6e-48f8-a9b0-c1d2e3f4a5b6",
+        "targetHandle": "foreign-key-handle-fkg_libprep_seqrun",
+        "target": "8f7f8a9b-0c1d-43e3-f4a5-b6c7d8e9f0a1",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_libprep_seqrun",
+            "sourceTableId": "3c2a3b4c-5d6e-48f8-a9b0-c1d2e3f4a5b6",
+            "columns": [
+              {
+                "id": "fk_c1d2e3f4-a5b6-47c8-d9e0-f1a2b3c4d5e6",
+                "name": "run_id",
+                "type": "VARCHAR(n)",
+                "size": "30"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9->8f7f8a9b-0c1d-43e3-f4a5-b6c7d8e9f0a1_fkg_libprep_gender_emp",
+        "type": "Relational",
+        "source": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+        "targetHandle": "foreign-key-handle-fkg_libprep_gender_emp",
+        "target": "8f7f8a9b-0c1d-43e3-f4a5-b6c7d8e9f0a1",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_libprep_gender_emp",
+            "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+            "columns": [
+              {
+                "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                "name": "initials",
+                "type": "VARCHAR(n)",
+                "size": "10"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8->7f8a9b0c-1d2e-44f4-a5b6-c7d8e9f0a1b2_fkg_seqload_processstep",
+        "type": "Relational",
+        "source": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+        "targetHandle": "foreign-key-handle-fkg_seqload_processstep",
+        "target": "7f8a9b0c-1d2e-44f4-a5b6-c7d8e9f0a1b2",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_seqload_processstep",
+            "sourceTableId": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+            "columns": [
+              {
+                "id": "fk_e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+                "name": "step_type",
+                "type": "VARCHAR(n)",
+                "size": "30"
+              },
+              {
+                "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                "name": "sample_id",
+                "type": "INT"
+              },
+              {
+                "id": "fk_f6a7b8c9-d0e1-43f3-a4b5-c6d7e8f9a0b1",
+                "name": "nucleic_acid_type",
+                "type": "VARCHAR(n)",
+                "size": "10"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "78c9d0e1-f2a3-44b4-c5d6-e7f8a9b0c1d2->6a9b0c1d-2e3f-45a5-b6c7-d8e9f0a1b2c3_fkg_usesreagent_lot",
+        "type": "Relational",
+        "source": "78c9d0e1-f2a3-44b4-c5d6-e7f8a9b0c1d2",
+        "targetHandle": "foreign-key-handle-fkg_usesreagent_lot",
+        "target": "6a9b0c1d-2e3f-45a5-b6c7-d8e9f0a1b2c3",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_usesreagent_lot",
+            "sourceTableId": "78c9d0e1-f2a3-44b4-c5d6-e7f8a9b0c1d2",
+            "columns": [
+              {
+                "id": "fk_e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+                "name": "lot_id",
+                "type": "VARCHAR(n)",
+                "size": "30"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8->6a9b0c1d-2e3f-45a5-b6c7-d8e9f0a1b2c3_fkg_usesreagent_processstep",
+        "type": "Relational",
+        "source": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+        "targetHandle": "foreign-key-handle-fkg_usesreagent_processstep",
+        "target": "6a9b0c1d-2e3f-45a5-b6c7-d8e9f0a1b2c3",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_usesreagent_processstep",
+            "sourceTableId": "1e4c5d6e-7f8a-40b0-c1d2-e3f4a5b6c7d8",
+            "columns": [
+              {
+                "id": "fk_e5f6a7b8-c9d0-42e2-f3a4-b5c6d7e8f9a0",
+                "name": "step_type",
+                "type": "VARCHAR(n)",
+                "size": "30"
+              },
+              {
+                "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                "name": "sample_id",
+                "type": "INT"
+              },
+              {
+                "id": "fk_f6a7b8c9-d0e1-43f3-a4b5-c6d7e8f9a0b1",
+                "name": "nucleic_acid_type",
+                "type": "VARCHAR(n)",
+                "size": "10"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0->5b0c1d2e-3f4a-46b6-c7d8-e9f0a1b2c3d4_fkg_proftest_method",
+        "type": "Relational",
+        "source": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0",
+        "targetHandle": "foreign-key-handle-fkg_proftest_method",
+        "target": "5b0c1d2e-3f4a-46b6-c7d8-e9f0a1b2c3d4",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_proftest_method",
+            "sourceTableId": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0",
+            "columns": [
+              {
+                "id": "fk_b0c1d2e3-f4a5-46b7-c8d9-e0f1a2b3c4d5",
+                "name": "method_id",
+                "type": "INT"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9->5b0c1d2e-3f4a-46b6-c7d8-e9f0a1b2c3d4_fkg_proftest_employee",
+        "type": "Relational",
+        "source": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+        "targetHandle": "foreign-key-handle-fkg_proftest_employee",
+        "target": "5b0c1d2e-3f4a-46b6-c7d8-e9f0a1b2c3d4",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_proftest_employee",
+            "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+            "columns": [
+              {
+                "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                "name": "initials",
+                "type": "VARCHAR(n)",
+                "size": "10"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0->4c1d2e3f-4a5b-47c7-d8e9-f0a1b2c3d4e5_fkg_extctrl_method",
+        "type": "Relational",
+        "source": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0",
+        "targetHandle": "foreign-key-handle-fkg_extctrl_method",
+        "target": "4c1d2e3f-4a5b-47c7-d8e9-f0a1b2c3d4e5",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_extctrl_method",
+            "sourceTableId": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0",
+            "columns": [
+              {
+                "id": "fk_b0c1d2e3-f4a5-46b7-c8d9-e0f1a2b3c4d5",
+                "name": "method_id",
+                "type": "INT"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c3d4e5f6-a7b8-49c0-d1e2-f3a4b5c6d7e8->3d2e3f4a-5b6c-48d8-e9f0-a1b2c3d4e5f6_fkg_maint_device",
+        "type": "Relational",
+        "source": "c3d4e5f6-a7b8-49c0-d1e2-f3a4b5c6d7e8",
+        "targetHandle": "foreign-key-handle-fkg_maint_device",
+        "target": "3d2e3f4a-5b6c-48d8-e9f0-a1b2c3d4e5f6",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_maint_device",
+            "sourceTableId": "c3d4e5f6-a7b8-49c0-d1e2-f3a4b5c6d7e8",
+            "columns": [
+              {
+                "id": "fk_d0e1f2a3-b4c5-46d6-e7f8-a9b0c1d2e3f4",
+                "name": "inventory_number",
+                "type": "VARCHAR(n)",
+                "size": "30"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9->2e3f4a5b-6c7d-49e9-f0a1-b2c3d4e5f6a7_fkg_doc_employee",
+        "type": "Relational",
+        "source": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+        "targetHandle": "foreign-key-handle-fkg_doc_employee",
+        "target": "2e3f4a5b-6c7d-49e9-f0a1-b2c3d4e5f6a7",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_doc_employee",
+            "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+            "columns": [
+              {
+                "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                "name": "initials",
+                "type": "VARCHAR(n)",
+                "size": "10"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9->1f4a5b6c-7d8e-40f0-a1b2-c3d4e5f6a7b8_fkg_ann_employee",
+        "type": "Relational",
+        "source": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+        "targetHandle": "foreign-key-handle-fkg_ann_employee",
+        "target": "1f4a5b6c-7d8e-40f0-a1b2-c3d4e5f6a7b8",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_ann_employee",
+            "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+            "columns": [
+              {
+                "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                "name": "initials",
+                "type": "VARCHAR(n)",
+                "size": "10"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9->0a5b6c7d-8e9f-41a1-b2c3-d4e5f6a7b8c9_fkg_notif_employee",
+        "type": "Relational",
+        "source": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+        "targetHandle": "foreign-key-handle-fkg_notif_employee",
+        "target": "0a5b6c7d-8e9f-41a1-b2c3-d4e5f6a7b8c9",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_notif_employee",
+            "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+            "columns": [
+              {
+                "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                "name": "initials",
+                "type": "VARCHAR(n)",
+                "size": "10"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9->f6b7c8d9-e0f1-42b2-c3d4-e5f6a7b8c9d0_fkg_hasrole_emp",
+        "type": "Relational",
+        "source": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+        "targetHandle": "foreign-key-handle-fkg_hasrole_emp",
+        "target": "f6b7c8d9-e0f1-42b2-c3d4-e5f6a7b8c9d0",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_hasrole_emp",
+            "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+            "columns": [
+              {
+                "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                "name": "initials",
+                "type": "VARCHAR(n)",
+                "size": "10"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "69d0e1f2-a3b4-45c5-d6e7-f8a9b0c1d2e3->f6b7c8d9-e0f1-42b2-c3d4-e5f6a7b8c9d0_fkg_hasrole_role",
+        "type": "Relational",
+        "source": "69d0e1f2-a3b4-45c5-d6e7-f8a9b0c1d2e3",
+        "targetHandle": "foreign-key-handle-fkg_hasrole_role",
+        "target": "f6b7c8d9-e0f1-42b2-c3d4-e5f6a7b8c9d0",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_hasrole_role",
+            "sourceTableId": "69d0e1f2-a3b4-45c5-d6e7-f8a9b0c1d2e3",
+            "columns": [
+              {
+                "id": "fk_c9d0e1f2-a3b4-46c6-d7e8-f9a0b1c2d3e4",
+                "name": "role_id",
+                "type": "INT"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "69d0e1f2-a3b4-45c5-d6e7-f8a9b0c1d2e3->e7c8d9e0-f1a2-43c3-d4e5-f6a7b8c9d0e1_fkg_comperm_role",
+        "type": "Relational",
+        "source": "69d0e1f2-a3b4-45c5-d6e7-f8a9b0c1d2e3",
+        "targetHandle": "foreign-key-handle-fkg_comperm_role",
+        "target": "e7c8d9e0-f1a2-43c3-d4e5-f6a7b8c9d0e1",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_comperm_role",
+            "sourceTableId": "69d0e1f2-a3b4-45c5-d6e7-f8a9b0c1d2e3",
+            "columns": [
+              {
+                "id": "fk_c9d0e1f2-a3b4-46c6-d7e8-f9a0b1c2d3e4",
+                "name": "role_id",
+                "type": "INT"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5a0e1f2a-3b4c-46d6-e7f8-a9b0c1d2e3f4->e7c8d9e0-f1a2-43c3-d4e5-f6a7b8c9d0e1_fkg_comperm_perm",
+        "type": "Relational",
+        "source": "5a0e1f2a-3b4c-46d6-e7f8-a9b0c1d2e3f4",
+        "targetHandle": "foreign-key-handle-fkg_comperm_perm",
+        "target": "e7c8d9e0-f1a2-43c3-d4e5-f6a7b8c9d0e1",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_comperm_perm",
+            "sourceTableId": "5a0e1f2a-3b4c-46d6-e7f8-a9b0c1d2e3f4",
+            "columns": [
+              {
+                "id": "fk_f2a3b4c5-d6e7-48f9-a0b1-c2d3e4f5a6b7",
+                "name": "permission_id",
+                "type": "INT"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9->d8d9e0f1-a2b3-44d4-e5f6-a7b8c9d0e1f2_fkg_part_emp",
+        "type": "Relational",
+        "source": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+        "targetHandle": "foreign-key-handle-fkg_part_emp",
+        "target": "d8d9e0f1-a2b3-44d4-e5f6-a7b8c9d0e1f2",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_part_emp",
+            "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+            "columns": [
+              {
+                "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                "name": "initials",
+                "type": "VARCHAR(n)",
+                "size": "10"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "4b1f2a3b-4c5d-47e7-f8a9-b0c1d2e3f4a5->d8d9e0f1-a2b3-44d4-e5f6-a7b8c9d0e1f2_fkg_part_event",
+        "type": "Relational",
+        "source": "4b1f2a3b-4c5d-47e7-f8a9-b0c1d2e3f4a5",
+        "targetHandle": "foreign-key-handle-fkg_part_event",
+        "target": "d8d9e0f1-a2b3-44d4-e5f6-a7b8c9d0e1f2",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_part_event",
+            "sourceTableId": "4b1f2a3b-4c5d-47e7-f8a9-b0c1d2e3f4a5",
+            "columns": [
+              {
+                "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                "name": "event_id",
+                "type": "VARCHAR(n)",
+                "size": "30"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9->c9e0f1a2-b3c4-45e5-f6a7-b8c9d0e1f2a3_fkg_empphone_emp",
+        "type": "Relational",
+        "source": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+        "targetHandle": "foreign-key-handle-fkg_empphone_emp",
+        "target": "c9e0f1a2-b3c4-45e5-f6a7-b8c9d0e1f2a3",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_empphone_emp",
+            "sourceTableId": "b4c5d6e7-f8a9-40b1-c2d3-e4f5a6b7c8d9",
+            "columns": [
+              {
+                "id": "fk_c5d6e7f8-a9b0-41c2-d3e4-f5a6b7c8d9e0",
+                "name": "initials",
+                "type": "VARCHAR(n)",
+                "size": "10"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "96a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0->b0f1a2b3-c4d5-46f6-a7b8-c9d0e1f2a3b4_fkg_panelgenes_panel",
+        "type": "Relational",
+        "source": "96a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0",
+        "targetHandle": "foreign-key-handle-fkg_panelgenes_panel",
+        "target": "b0f1a2b3-c4d5-46f6-a7b8-c9d0e1f2a3b4",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_panelgenes_panel",
+            "sourceTableId": "96a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0",
+            "columns": [
+              {
+                "id": "fk_b6c7d8e9-f0a1-43b3-c4d5-e6f7a8b9c0d1",
+                "name": "panel_id",
+                "type": "INT"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "96a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0->a1a2b3c4-d5e6-47a7-b8c9-d0e1f2a3b4c5_fkg_panelcat_panel",
+        "type": "Relational",
+        "source": "96a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0",
+        "targetHandle": "foreign-key-handle-fkg_panelcat_panel",
+        "target": "a1a2b3c4-d5e6-47a7-b8c9-d0e1f2a3b4c5",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_panelcat_panel",
+            "sourceTableId": "96a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0",
+            "columns": [
+              {
+                "id": "fk_b6c7d8e9-f0a1-43b3-c4d5-e6f7a8b9c0d1",
+                "name": "panel_id",
+                "type": "INT"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7->92b3c4d5-e6f7-48b8-c9d0-e1f2a3b4c5d6_fkg_samplepanel_sample",
+        "type": "Relational",
+        "source": "2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7",
+        "targetHandle": "foreign-key-handle-fkg_samplepanel_sample",
+        "target": "92b3c4d5-e6f7-48b8-c9d0-e1f2a3b4c5d6",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_samplepanel_sample",
+            "sourceTableId": "2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7",
+            "columns": [
+              {
+                "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                "name": "sample_id",
+                "type": "INT"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "96a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0->92b3c4d5-e6f7-48b8-c9d0-e1f2a3b4c5d6_fkg_samplepanel_panel",
+        "type": "Relational",
+        "source": "96a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0",
+        "targetHandle": "foreign-key-handle-fkg_samplepanel_panel",
+        "target": "92b3c4d5-e6f7-48b8-c9d0-e1f2a3b4c5d6",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_samplepanel_panel",
+            "sourceTableId": "96a7b8c9-d0e1-42f2-a3b4-c5d6e7f8a9b0",
+            "columns": [
+              {
+                "id": "fk_b6c7d8e9-f0a1-43b3-c4d5-e6f7a8b9c0d1",
+                "name": "panel_id",
+                "type": "INT"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7->83c4d5e6-f7a8-49c9-d0e1-f2a3b4c5d6e7_fkg_samplemethod_sample",
+        "type": "Relational",
+        "source": "2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7",
+        "targetHandle": "foreign-key-handle-fkg_samplemethod_sample",
+        "target": "83c4d5e6-f7a8-49c9-d0e1-f2a3b4c5d6e7",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_samplemethod_sample",
+            "sourceTableId": "2d3b4c5d-6e7f-49a9-b0c1-d2e3f4a5b6c7",
+            "columns": [
+              {
+                "id": "fk_f4a5b6c7-d8e9-40f1-a2b3-c4d5e6f7a8b9",
+                "name": "sample_id",
+                "type": "INT"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0->83c4d5e6-f7a8-49c9-d0e1-f2a3b4c5d6e7_fkg_samplemethod_method",
+        "type": "Relational",
+        "source": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0",
+        "targetHandle": "foreign-key-handle-fkg_samplemethod_method",
+        "target": "83c4d5e6-f7a8-49c9-d0e1-f2a3b4c5d6e7",
+        "markerStart": {
+          "type": "arrow"
+        },
+        "data": {
+          "foreignKeyProps": {
+            "foreignKeyGroupId": "fkg_samplemethod_method",
+            "sourceTableId": "a5b6c7d8-e9f0-41a2-b3c4-d5e6f7a8b9c0",
+            "columns": [
+              {
+                "id": "fk_b0c1d2e3-f4a5-46b7-c8d9-e0f1a2b3c4d5",
+                "name": "method_id",
+                "type": "INT"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "viewport": {
+      "x": -13.002766856466224,
+      "y": 603.7581180817641,
+      "zoom": 0.6632965573949049
+    }
+  },
+  "name": "MolPat-Relational Schema_mod_post_reag_track_D",
+  "folder": {
+    "name": "Diagrams",
+    "folderType": 1,
+    "depth": 0,
+    "id": 166240
+  },
+  "id": 491186,
+  "updatedAtTimestamp": 1782079050
+}
