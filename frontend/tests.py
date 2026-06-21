@@ -627,6 +627,33 @@ class WorkflowLibraryPrepTests(TestCase):
                 step_type=ProcessStep.StepType.LIBRARY_PREP).exists())
         self.assertEqual(UsesReagent.objects.count(), 0)
 
+    def test_form_renders_gender_check_section(self):
+        response = self.client.get(reverse("frontend:library_prep_create", args=[self.due.pk]))
+        self.assertContains(response, "Geschlechtskontrolle")
+        self.assertContains(response, 'name="gender_check_date"')
+
+    def test_post_saves_gender_check_and_shows_it(self):
+        response = self.client.post(
+            reverse("frontend:library_prep_create", args=[self.due.pk]),
+            self._valid_post(gender_check_date="2026-06-11", gender_check_initials=self.emp.pk))
+        self.assertRedirects(response, reverse("frontend:station_library_prep"))
+        lp = self.due.process_steps.get(
+            step_type=ProcessStep.StepType.LIBRARY_PREP).libraryprep
+        self.assertEqual(lp.gender_check_date, date(2026, 6, 11))
+        self.assertEqual(lp.gender_check_initials_id, self.emp.pk)
+        # Erfasste Kontrolle erscheint in der Detailansicht.
+        detail = self.client.get(reverse("frontend:sample_detail", args=[self.due.pk]))
+        self.assertContains(detail, "Geschlechtskontrolle")
+
+    def test_gender_check_requires_both_date_and_operator(self):
+        response = self.client.post(
+            reverse("frontend:library_prep_create", args=[self.due.pk]),
+            self._valid_post(gender_check_date="2026-06-11"))   # ohne Bearbeiter
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            self.due.process_steps.filter(
+                step_type=ProcessStep.StepType.LIBRARY_PREP).exists())
+
 
 class WorkflowSequencingTests(TestCase):
     def setUp(self):

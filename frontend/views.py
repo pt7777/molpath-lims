@@ -171,12 +171,18 @@ def _step_details(step):
             (_("Negativkontrolle (LTB)"), _("ok") if detail.negative_control_ltb else _("nicht ok")),
         ]
     if step.step_type == St.LIBRARY_PREP:
-        return [
+        rows = [
             (_("Lauf"), detail.run_id),
             (_("Index i7"), detail.index_i7),
             (_("Index i5"), detail.index_i5),
             (_("Input (ng)"), detail.input_ng),
         ]
+        if detail.gender_check_date:
+            rows.append((
+                _("Geschlechtskontrolle"),
+                f"{detail.gender_check_date:%d.%m.%Y} · {detail.gender_check_initials_id}",
+            ))
+        return rows
     if step.step_type == St.SEQUENCING_LOADING:
         return [
             (_("Reads"), detail.reads),

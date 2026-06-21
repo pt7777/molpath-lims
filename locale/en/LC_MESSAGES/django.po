@@ -526,6 +526,15 @@ msgstr "Please enter concentration (above 0), target input and target volume."
 msgid "Hinweis: Das DNA-Volumen ist größer als das Zielvolumen; das H2O-Volumen ist negativ."
 msgstr "Note: the DNA volume is larger than the target volume; the H2O volume is negative."
 
+msgid "Geschlechtskontrolle"
+msgstr "Sex control"
+
+msgid "Optional. Datum und Bearbeiter bitte gemeinsam angeben."
+msgstr "Optional. Please provide date and operator together."
+
+msgid "Geschlechtskontrolle braucht Datum und Bearbeiter zusammen."
+msgstr "Sex control requires date and operator together."
+
 msgid "Station Sequenzierbeladung"
 msgstr "Sequencing loading station"
 

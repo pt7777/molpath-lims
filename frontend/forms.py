@@ -112,8 +112,8 @@ class LibraryPrepForm(forms.ModelForm):
 
     `step_type` setzt `LibraryPrep.save()` automatisch; `nucleic_acid_type`
     (DNA/RNA) und der `run` (Sequenzierlauf) werden hier erfasst, `sample` in der
-    View aus der URL gesetzt. Geschlechtskontrolle (gender_check_*) ist optional
-    und hier bewusst noch nicht erfasst.
+    View aus der URL gesetzt. Die Geschlechtskontrolle (`gender_check_*`) ist
+    optional; Datum und Bearbeiter sind nur gemeinsam sinnvoll.
     """
     class Meta:
         model = LibraryPrep
@@ -123,6 +123,7 @@ class LibraryPrepForm(forms.ModelForm):
             "conc_quantus", "conc_tapestation", "fragment_length_bp",
             "input_ng", "dna_volume_ul", "h2o_volume_ul",
             "upcr_spec", "block_remark", "dilution_remark", "comment", "remark",
+            "gender_check_date", "gender_check_initials",
         ]
 
     # Mengen/Konzentrationen dürfen nicht negativ sein (fragment_length_bp ist
@@ -136,6 +137,12 @@ class LibraryPrepForm(forms.ModelForm):
             value = cleaned.get(field)
             if value is not None and value < 0:
                 self.add_error(field, _("Wert darf nicht negativ sein."))
+        # Geschlechtskontrolle: Datum und Bearbeiter nur zusammen sinnvoll.
+        gc_date = cleaned.get("gender_check_date")
+        gc_initials = cleaned.get("gender_check_initials")
+        if bool(gc_date) != bool(gc_initials):
+            msg = _("Geschlechtskontrolle braucht Datum und Bearbeiter zusammen.")
+            self.add_error("gender_check_date" if not gc_date else "gender_check_initials", msg)
         return cleaned
 
 
