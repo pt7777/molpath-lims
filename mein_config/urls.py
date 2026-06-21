@@ -18,9 +18,11 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
+from schema_graph.views import Schema  # Hinzugefügt für django-schema-graph
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('schema/', Schema.as_view()),  # Hinzugefügt für django-schema-graph
     path('i18n/', include('django.conf.urls.i18n')),
     path('', include('frontend.urls')),
 ]

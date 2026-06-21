@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'schema_graph',  # Hinzugefügt für django-schema-graph
     'labor',
     'frontend',
 ]
