@@ -699,3 +699,24 @@ msgstr "No staff found."
 
 msgid "Mitarbeiter %(initials)s"
 msgstr "Staff member %(initials)s"
+
+msgid "Kategorie"
+msgstr "Category"
+
+msgid "Titel"
+msgstr "Title"
+
+msgid "Titel oder Beschreibung"
+msgstr "Title or description"
+
+msgid "Hochgeladen von"
+msgstr "Uploaded by"
+
+msgid "Hochgeladen am"
+msgstr "Uploaded on"
+
+msgid "Herunterladen"
+msgstr "Download"
+
+msgid "Keine Dokumente vorhanden."
+msgstr "No documents available."

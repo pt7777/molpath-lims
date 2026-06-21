@@ -1,0 +1,67 @@
+{% extends "frontend/base.html" %}
+{% load i18n ui %}
+
+{% block content %}
+<div class="mb-6">
+    <a href="{% url 'frontend:user_area' %}" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← {% translate "Nutzerbereich" %}</a>
+    <h2 class="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">{% translate "Dokumente" %}</h2>
+    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ page_obj.paginator.count }} {% translate "Dokumente" %}</p>
+</div>
+
+{# Filter (GET, kein JavaScript) #}
+{% card %}
+    <form method="get" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {% form_field label=_("Suche") name="q" type="search" value=q placeholder=_("Titel oder Beschreibung") %}
+        {% form_field label=_("Kategorie") name="category" type="select" options=category_options value=category %}
+        <div class="flex items-end gap-2">
+            <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Filtern" %}</button>
+            {% if has_filters %}
+            <a href="{% url 'frontend:document_list' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">{% translate "Zurücksetzen" %}</a>
+            {% endif %}
+        </div>
+    </form>
+{% endcard %}
+
+<div class="mt-6">
+    {% if page_obj %}
+    {% table %}
+    <thead class="bg-slate-50 dark:bg-slate-900/40">
+        <tr>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Titel" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Kategorie" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Hochgeladen von" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Hochgeladen am" %}</th>
+            <th class="px-4 py-3 text-right font-medium text-slate-500 dark:text-slate-400">{% translate "Aktion" %}</th>
+        </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+        {% for d in page_obj %}
+        <tr>
+            <td class="px-4 py-3">
+                <p class="font-medium text-slate-800 dark:text-slate-100">{{ d.title }}</p>
+                {% if d.description %}
+                <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{{ d.description }}</p>
+                {% endif %}
+            </td>
+            <td class="px-4 py-3">
+                <span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300">{{ d.get_category_display }}</span>
+            </td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ d.uploaded_by.initials|default:"—" }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ d.uploaded_at|date:"d.m.Y" }}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+                <a href="{{ d.file.url }}" download class="text-sm font-medium text-brand hover:underline dark:text-sky-400">{% translate "Herunterladen" %}</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+    {% endtable %}
+
+    {% include "frontend/partials/_pagination.html" %}
+
+    {% else %}
+    <div class="rounded-xl border border-dashed border-slate-200 py-12 text-center dark:border-slate-700">
+        <p class="text-sm text-slate-400 dark:text-slate-500">{% translate "Keine Dokumente vorhanden." %}</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

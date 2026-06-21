@@ -1,13 +1,15 @@
+import tempfile
 from datetime import date
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from labor.models import (
-    Device, Diagnosis, Employee, Isolation, LibraryPrep, Patient, ProcessStep,
-    Reagent, Sample, Sectioning, SequencingLoading, SequencingRun,
+    Device, Diagnosis, Document, Employee, Isolation, LibraryPrep, Patient,
+    ProcessStep, Reagent, Sample, Sectioning, SequencingLoading, SequencingRun,
 )
 
 
@@ -798,3 +800,49 @@ class UserAreaTests(TestCase):
         self.assertContains(response, "Beispiel")
         self.assertContains(response, "NGS-7")            # erfasster Arbeitsschritt
         self.assertContains(response, reverse("frontend:sample_detail", args=[Sample.objects.get(internal_id="NGS-7").pk]))
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class DocumentTests(TestCase):
+    def setUp(self):
+        self.emp = Employee.objects.create(
+            initials="AB", last_name="Beispiel", first_name="Anna", active=True)
+
+    def _make_doc(self, title="SOP Isolierung", category=Document.Category.SOP,
+                  description="Standardarbeitsanweisung"):
+        return Document.objects.create(
+            title=title, category=category, description=description,
+            file=SimpleUploadedFile(f"{title}.txt", b"inhalt", content_type="text/plain"),
+            uploaded_by=self.emp,
+        )
+
+    def test_empty_state(self):
+        response = self.client.get(reverse("frontend:document_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Keine Dokumente vorhanden.")
+
+    def test_list_shows_document_with_download_link(self):
+        doc = self._make_doc()
+        response = self.client.get(reverse("frontend:document_list"))
+        self.assertContains(response, "SOP Isolierung")
+        self.assertContains(response, doc.file.url)        # Download-Link auf die Datei
+
+    def test_search_by_title(self):
+        self._make_doc(title="Wartungsplan", category=Document.Category.MANUAL, description="")
+        self._make_doc(title="Probenannahme")
+        response = self.client.get(reverse("frontend:document_list"), {"q": "Wartung"})
+        self.assertContains(response, "Wartungsplan")
+        self.assertNotContains(response, "Probenannahme")
+
+    def test_category_filter(self):
+        self._make_doc(title="Handbuch GeraetX", category=Document.Category.MANUAL, description="")
+        self._make_doc(title="SOP Y", category=Document.Category.SOP, description="")
+        response = self.client.get(
+            reverse("frontend:document_list"), {"category": Document.Category.MANUAL})
+        self.assertContains(response, "Handbuch GeraetX")
+        self.assertNotContains(response, "SOP Y")
+
+    def test_user_area_links_documents(self):
+        self._make_doc()
+        response = self.client.get(reverse("frontend:user_area"))
+        self.assertContains(response, reverse("frontend:document_list"))

@@ -9,8 +9,8 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from labor.models import (
-    Device, Diagnosis, Employee, ProcessStep, Reagent, Sample, Sectioning,
-    SequencingRun,
+    Device, Diagnosis, Document, Employee, ProcessStep, Reagent, Sample,
+    Sectioning, SequencingRun,
 )
 
 from .forms import (
@@ -718,6 +718,7 @@ def user_area(request):
         "auth_user": user if user.is_authenticated else None,
         "roles": roles,
         "employee_count": Employee.objects.count(),
+        "document_count": Document.objects.count(),
     }
     return render(request, "frontend/user_area.html", context)
 
@@ -778,6 +779,40 @@ def employee_detail(request, pk):
         "steps": steps,
     }
     return render(request, "frontend/employee_detail.html", context)
+
+
+def document_list(request):
+    """Dokumentenliste im Nutzerbereich: freigegebene Dokumente (read-only).
+
+    Suche (Titel/Beschreibung) und Kategorie-Filter. Pflege/Upload erfolgt im
+    Admin; hier wird nur gelistet und auf die Datei verlinkt. Neueste zuerst.
+    """
+    q = request.GET.get("q", "").strip()
+    category = request.GET.get("category", "")
+
+    documents = Document.objects.select_related("uploaded_by")
+    if q:
+        documents = documents.filter(
+            Q(title__icontains=q) | Q(description__icontains=q)
+        )
+    if category:
+        documents = documents.filter(category=category)
+    documents = documents.order_by("-uploaded_at", "-document_id")
+
+    page_obj, querystring, page_label = _paginate(request, documents)
+    context = {
+        "page_title": _("Dokumente"),
+        "active_section": "user",
+        "page_obj": page_obj,
+        "querystring": querystring,
+        "page_label": page_label,
+        "q": q,
+        "category": category,
+        "category_options": [{"value": "", "label": _("Alle")}]
+        + [{"value": code, "label": label} for code, label in Document.Category.choices],
+        "has_filters": bool(q or category),
+    }
+    return render(request, "frontend/document_list.html", context)
 
 
 def sample_create(request):
