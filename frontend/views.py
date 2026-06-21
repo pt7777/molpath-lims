@@ -4,6 +4,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import F, ProtectedError, Q, Sum
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
@@ -14,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from labor.models import (
     CalendarEvent, Device, Diagnosis, Document, Employee, ProcessStep, Reagent,
-    ReagentLot, Sample, Sectioning, SequencingRun,
+    ReagentLot, Sample, Sectioning, SequencingRun, UsesReagent,
 )
 
 from .forms import (
@@ -244,6 +245,59 @@ def _nat_options():
     ]
 
 
+# Reagenzienverbrauch in den Stationen: feste Anzahl optionaler Verbrauchszeilen
+# (No-JS, daher kein dynamisches Hinzufügen). Leere Zeilen werden ignoriert.
+_USAGE_ROWS = 3
+
+
+def _reagent_lot_options():
+    """Auswahloptionen verfügbarer Reagenzchargen für die Verbrauchserfassung."""
+    lots = ReagentLot.objects.select_related("article").order_by(
+        "article__reagent_name", "lot_id")
+    return [{"value": "", "label": _("— keine —")}] + [
+        {"value": lot.pk, "label": f"{lot.article.reagent_name} · {lot.lot_id}"}
+        for lot in lots
+    ]
+
+
+def _reagent_usage_rows(post=None):
+    """Verbrauchszeilen (Feldnamen + ggf. eingegebene Werte) zum Rendern.
+
+    Hält die Eingaben über Server-Roundtrips „sticky"; ohne `post` leere Zeilen.
+    """
+    return [{
+        "lot_name": f"usage_lot_{i}",
+        "qty_name": f"usage_qty_{i}",
+        "lot": (post.get(f"usage_lot_{i}") if post else "") or "",
+        "qty": (post.get(f"usage_qty_{i}") if post else "") or "",
+    } for i in range(_USAGE_ROWS)]
+
+
+def _collect_reagent_usages(post):
+    """Liest die optionalen Verbrauchszeilen aus dem POST.
+
+    Eine Zeile zählt, sobald eine Charge gewählt ist; dann ist eine Menge > 0
+    Pflicht. Die Einheit wird aus dem Reagenz der Charge übernommen.
+    Rückgabe: (Liste (lot, menge, einheit), Fehlertext oder None).
+    """
+    usages, seen = [], set()
+    for i in range(_USAGE_ROWS):
+        lot_id = (post.get(f"usage_lot_{i}") or "").strip()
+        if not lot_id:
+            continue
+        if lot_id in seen:
+            return [], _("Jede Charge darf je Schritt nur einmal verbraucht werden.")
+        seen.add(lot_id)
+        lot = ReagentLot.objects.select_related("article").filter(pk=lot_id).first()
+        if lot is None:
+            return [], _("Unbekannte Charge ausgewählt.")
+        qty = _parse_decimal(post.get(f"usage_qty_{i}"))
+        if qty is None or qty <= 0:
+            return [], _("Bitte für jede gewählte Charge eine Menge größer 0 angeben.")
+        usages.append((lot, qty, lot.article.unit or ""))
+    return usages, None
+
+
 def workflow_overview(request):
     """Stationsübersicht des Laborworkflows (Pipeline-Stufen als Stationen).
 
@@ -372,15 +426,24 @@ def isolation_create(request, pk):
 
     if request.method == "POST":
         form = IsolationForm(request.POST)
-        if form.is_valid():
-            step = form.save(commit=False)
-            step.sample = sample
-            step.save()
+        usages, usage_error = _collect_reagent_usages(request.POST)
+        if form.is_valid() and not usage_error:
+            with transaction.atomic():
+                step = form.save(commit=False)
+                step.sample = sample
+                step.save()
+                for lot, qty, unit in usages:
+                    UsesReagent.objects.create(
+                        process_step=step, lot=lot, quantity_used=qty, unit=unit)
             messages.success(
                 request, _("Isolierung für %(id)s wurde erfasst.") % {"id": sample.internal_id})
             return redirect("frontend:station_isolation")
+        if usage_error:
+            messages.error(request, usage_error)
+        usage_rows = _reagent_usage_rows(request.POST)
     else:
         form = IsolationForm(initial={"step_date": timezone.localdate()})
+        usage_rows = _reagent_usage_rows()
 
     context = {
         "page_title": _("Isolierung erfassen"),
@@ -389,6 +452,8 @@ def isolation_create(request, pk):
         "form": form,
         "employee_options": _employee_options(),
         "nat_options": _nat_options(),
+        "lot_options": _reagent_lot_options(),
+        "usage_rows": usage_rows,
     }
     return render(request, "frontend/isolation_form.html", context)
 

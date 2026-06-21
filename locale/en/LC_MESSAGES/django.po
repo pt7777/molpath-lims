@@ -436,6 +436,24 @@ msgstr "Isolation has already been recorded for %(id)s."
 msgid "Für %(id)s müssen zuerst Schnitte erfasst werden."
 msgstr "Sectioning must be recorded for %(id)s first."
 
+msgid "Reagenzienverbrauch"
+msgstr "Reagent consumption"
+
+msgid "Optional: verbrauchte Chargen mit Menge erfassen. Die Einheit ergibt sich aus dem Reagenz."
+msgstr "Optional: record consumed lots with quantity. The unit is taken from the reagent."
+
+msgid "— keine —"
+msgstr "— none —"
+
+msgid "Jede Charge darf je Schritt nur einmal verbraucht werden."
+msgstr "Each lot may be consumed only once per step."
+
+msgid "Unbekannte Charge ausgewählt."
+msgstr "Unknown lot selected."
+
+msgid "Bitte für jede gewählte Charge eine Menge größer 0 angeben."
+msgstr "Please enter a quantity greater than 0 for each selected lot."
+
 msgid "Station Bibliotheksvorbereitung"
 msgstr "Library prep station"
 

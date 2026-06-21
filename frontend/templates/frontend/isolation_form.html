@@ -25,7 +25,7 @@
                 {% form_field label=_("Datum") name="step_date" type="date" value=form.step_date.value error=form.step_date.errors.0 required=True %}
                 {% form_field label=_("Bearbeiter") name="initials" type="select" options=employee_options value=form.initials.value error=form.initials.errors.0 required=True %}
                 {% form_field label=_("Nukleinsäure") name="nucleic_acid_type" type="select" options=nat_options value=form.nucleic_acid_type.value error=form.nucleic_acid_type.errors.0 required=True %}
-                {% form_field label=_("Konzentration (ng/µl)") name="concentration" type="number" value=form.concentration.value error=form.concentration.errors.0 required=True %}
+                {% form_field label=_("Konzentration (ng/µl)") name="concentration" type="number" step="any" value=form.concentration.value error=form.concentration.errors.0 required=True %}
                 <div class="sm:col-span-2">
                     {% form_field label=_("Negativkontrolle (LTB) in Ordnung") name="negative_control_ltb" type="checkbox" value=form.negative_control_ltb.value error=form.negative_control_ltb.errors.0 %}
                 </div>
@@ -33,6 +33,8 @@
                     {% form_field label=_("Bemerkung") name="remark" type="textarea" value=form.remark.value error=form.remark.errors.0 placeholder=_("Optionale Notiz …") %}
                 </div>
             </div>
+
+            {% include "frontend/partials/_reagent_usage_fields.html" %}
 
             <div class="flex items-center gap-3 pt-2">
                 <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Speichern" %}</button>
