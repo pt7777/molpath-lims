@@ -9,8 +9,8 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from labor.models import (
-    Device, Diagnosis, Document, Employee, ProcessStep, Reagent, Sample,
-    Sectioning, SequencingRun,
+    CalendarEvent, Device, Diagnosis, Document, Employee, ProcessStep, Reagent,
+    Sample, Sectioning, SequencingRun,
 )
 
 from .forms import (
@@ -719,6 +719,7 @@ def user_area(request):
         "roles": roles,
         "employee_count": Employee.objects.count(),
         "document_count": Document.objects.count(),
+        "event_count": CalendarEvent.objects.count(),
     }
     return render(request, "frontend/user_area.html", context)
 
@@ -813,6 +814,61 @@ def document_list(request):
         "has_filters": bool(q or category),
     }
     return render(request, "frontend/document_list.html", context)
+
+
+def calendar_list(request):
+    """Kalender im Nutzerbereich: Termine als Liste (read-only).
+
+    Standardmäßig die kommenden Termine (ab heute, nächste zuerst); per
+    Zeitraum-Filter auch vergangene oder alle. Suche (Titel/Beschreibung/Ort)
+    und Kategorie-Filter. Pflege erfolgt im Admin.
+    """
+    q = request.GET.get("q", "").strip()
+    category = request.GET.get("category", "")
+    scope = request.GET.get("scope", "upcoming")
+    if scope not in ("upcoming", "past", "all"):
+        scope = "upcoming"
+
+    events = CalendarEvent.objects.select_related("responsible")
+    if q:
+        events = events.filter(
+            Q(title__icontains=q)
+            | Q(description__icontains=q)
+            | Q(location__icontains=q)
+        )
+    if category:
+        events = events.filter(category=category)
+
+    # Tagesgrenze (heute 00:00) als Datetime-Vergleich – robust ohne CONVERT_TZ
+    # (Termine, die heute beginnen, zählen als „kommend").
+    today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    if scope == "past":
+        events = events.filter(start__lt=today_start).order_by("-start")
+    elif scope == "all":
+        events = events.order_by("start")
+    else:  # upcoming (Standard)
+        events = events.filter(start__gte=today_start).order_by("start")
+
+    page_obj, querystring, page_label = _paginate(request, events)
+    context = {
+        "page_title": _("Kalender"),
+        "active_section": "user",
+        "page_obj": page_obj,
+        "querystring": querystring,
+        "page_label": page_label,
+        "q": q,
+        "category": category,
+        "scope": scope,
+        "category_options": [{"value": "", "label": _("Alle")}]
+        + [{"value": code, "label": label} for code, label in CalendarEvent.Category.choices],
+        "scope_options": [
+            {"value": "upcoming", "label": _("Kommende")},
+            {"value": "past", "label": _("Vergangene")},
+            {"value": "all", "label": _("Alle")},
+        ],
+        "has_filters": bool(q or category or scope != "upcoming"),
+    }
+    return render(request, "frontend/calendar_list.html", context)
 
 
 def sample_create(request):

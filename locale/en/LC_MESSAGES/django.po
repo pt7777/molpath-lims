@@ -720,3 +720,36 @@ msgstr "Download"
 
 msgid "Keine Dokumente vorhanden."
 msgstr "No documents available."
+
+msgid "Termine"
+msgstr "Events"
+
+msgid "Zeitraum"
+msgstr "Period"
+
+msgid "Titel, Beschreibung oder Ort"
+msgstr "Title, description or location"
+
+msgid "Termin"
+msgstr "Event"
+
+msgid "Ort"
+msgstr "Location"
+
+msgid "Zeitpunkt"
+msgstr "Date/time"
+
+msgid "Verantwortlich"
+msgstr "Responsible"
+
+msgid "Kommende"
+msgstr "Upcoming"
+
+msgid "Vergangene"
+msgstr "Past"
+
+msgid "ganztägig"
+msgstr "all-day"
+
+msgid "Keine Termine vorhanden."
+msgstr "No events available."

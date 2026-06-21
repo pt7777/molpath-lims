@@ -1,15 +1,17 @@
 import tempfile
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from labor.models import (
-    Device, Diagnosis, Document, Employee, Isolation, LibraryPrep, Patient,
-    ProcessStep, Reagent, Sample, Sectioning, SequencingLoading, SequencingRun,
+    CalendarEvent, Device, Diagnosis, Document, Employee, Isolation,
+    LibraryPrep, Patient, ProcessStep, Reagent, Sample, Sectioning,
+    SequencingLoading, SequencingRun,
 )
 
 
@@ -846,3 +848,55 @@ class DocumentTests(TestCase):
         self._make_doc()
         response = self.client.get(reverse("frontend:user_area"))
         self.assertContains(response, reverse("frontend:document_list"))
+
+
+class CalendarTests(TestCase):
+    def setUp(self):
+        self.emp = Employee.objects.create(
+            initials="AB", last_name="Beispiel", first_name="Anna", active=True)
+        now = timezone.now()
+        self.future = CalendarEvent.objects.create(
+            title="Wartung Sequenzierer", category=CalendarEvent.Category.MAINTENANCE,
+            description="Jahreswartung", location="Labor 1",
+            start=now + timedelta(days=3), responsible=self.emp)
+        self.past = CalendarEvent.objects.create(
+            title="Schulung NGS", category=CalendarEvent.Category.TRAINING,
+            start=now - timedelta(days=3))
+
+    def test_empty_state(self):
+        CalendarEvent.objects.all().delete()
+        response = self.client.get(reverse("frontend:calendar_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Keine Termine vorhanden.")
+
+    def test_upcoming_is_default(self):
+        response = self.client.get(reverse("frontend:calendar_list"))
+        self.assertContains(response, "Wartung Sequenzierer")
+        self.assertNotContains(response, "Schulung NGS")
+
+    def test_past_scope(self):
+        response = self.client.get(reverse("frontend:calendar_list"), {"scope": "past"})
+        self.assertContains(response, "Schulung NGS")
+        self.assertNotContains(response, "Wartung Sequenzierer")
+
+    def test_all_scope_shows_both(self):
+        response = self.client.get(reverse("frontend:calendar_list"), {"scope": "all"})
+        self.assertContains(response, "Wartung Sequenzierer")
+        self.assertContains(response, "Schulung NGS")
+
+    def test_category_filter(self):
+        response = self.client.get(
+            reverse("frontend:calendar_list"),
+            {"scope": "all", "category": CalendarEvent.Category.TRAINING})
+        self.assertContains(response, "Schulung NGS")
+        self.assertNotContains(response, "Wartung Sequenzierer")
+
+    def test_search_by_location(self):
+        response = self.client.get(
+            reverse("frontend:calendar_list"), {"scope": "all", "q": "Labor 1"})
+        self.assertContains(response, "Wartung Sequenzierer")
+        self.assertNotContains(response, "Schulung NGS")
+
+    def test_user_area_links_calendar(self):
+        response = self.client.get(reverse("frontend:user_area"))
+        self.assertContains(response, reverse("frontend:calendar_list"))
