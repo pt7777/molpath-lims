@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 from labor.models import (
     CalendarEvent, Device, Diagnosis, Document, Employee, LibraryPrep, Panel,
     ProcessStep, Reagent, ReagentLot, Sample, Sectioning, SequencingRun,
-    StockMovement, UsesReagent,
+    StationReagentUsage, StationRun, StockMovement, UsesReagent,
 )
 
 from .forms import (
@@ -341,6 +341,46 @@ def _collect_reagent_usages(post):
     return usages, None
 
 
+def _save_station_usages(step_type, run_date, initials_obj, usages):
+    """Legt für einen Stationslauf den Materialverbrauch an (oder nichts, wenn leer).
+
+    Der Verbrauch der Sammelerfassung gilt **stationsweit** (für alle gemeinsam
+    verarbeiteten Proben), nicht je Probe — daher ein `StationRun` (Kopf) mit
+    `StationReagentUsage`-Zeilen statt `UsesReagent`. Nur wenn mindestens eine
+    Verbrauchszeile vorliegt, entsteht ein Lauf. In derselben Transaktion wie die
+    Schritte aufrufen. Rückgabe: der `StationRun` oder None.
+    """
+    if not usages:
+        return None
+    run = StationRun.objects.create(
+        step_type=step_type, run_date=run_date, initials=initials_obj)
+    for lot, qty, unit in usages:
+        StationReagentUsage.objects.create(
+            run=run, lot=lot, quantity_used=qty, unit=unit)
+    return run
+
+
+def _batch_done_url(url_name, samples, run=None):
+    """Done-URL einer Sammelerfassung: ?ids=<pks>[&run=<StationRun-pk>]."""
+    ids = ",".join(str(sample.pk) for sample in samples)
+    url = f"{reverse(url_name)}?ids={ids}"
+    if run is not None:
+        url += f"&run={run.pk}"
+    return url
+
+
+def _station_usages(run_id):
+    """Verbrauchszeilen eines Stationslaufs (für die Übersicht); [] ohne gültige ID."""
+    if not (run_id or "").isdigit():
+        return []
+    return list(
+        StationReagentUsage.objects
+        .filter(run_id=int(run_id))
+        .select_related("lot__article")
+        .order_by("lot__article__reagent_name", "lot_id")
+    )
+
+
 def workflow_overview(request):
     """Stationsübersicht des Laborworkflows (Pipeline-Stufen als Stationen).
 
@@ -539,6 +579,8 @@ def isolation_batch(request):
     step_date = (request.POST.get("step_date") or "").strip() if saving else timezone.localdate().isoformat()
     initials = (request.POST.get("initials") or "").strip()
     ltb = bool(request.POST.get("negative_control_ltb"))
+    # Materialverbrauch gilt stationsweit (alle Proben gemeinsam), nicht je Probe.
+    usages, usage_error = _collect_reagent_usages(request.POST) if saving else ([], None)
 
     rows, to_save, has_error = [], [], False
     global_errors = {"step_date": "", "initials": ""}
@@ -567,18 +609,20 @@ def isolation_batch(request):
                     global_errors[key] = global_errors[key] or form.errors.get(key, [""])[0]
         rows.append(row)
 
-    if saving and not has_error:
+    if saving and not has_error and not usage_error:
         with transaction.atomic():
             for form, sample in to_save:
                 step = form.save(commit=False)
                 step.sample = sample
                 step.save()
+            run = _save_station_usages(
+                ProcessStep.StepType.ISOLATION, _parse_date(step_date),
+                Employee.objects.filter(pk=initials).first(), usages)
         messages.success(
             request, _("Isolierung für %(count)s Probe(n) erfasst.") % {"count": len(to_save)})
-        ids = ",".join(str(sample.pk) for sample in samples)
-        return HttpResponseRedirect(f"{reverse('frontend:isolation_batch_done')}?ids={ids}")
+        return HttpResponseRedirect(_batch_done_url("frontend:isolation_batch_done", samples, run))
     if saving:
-        messages.error(request, _("Bitte die markierten Felder prüfen."))
+        messages.error(request, usage_error or _("Bitte die markierten Felder prüfen."))
 
     context = {
         "page_title": _("Isolierung – Sammelerfassung"),
@@ -591,6 +635,8 @@ def isolation_batch(request):
         "global_errors": global_errors,
         "employee_options": _employee_options(),
         "nat_options": _nat_options(),
+        "lot_options": _reagent_lot_options(),
+        "usage_rows": _reagent_usage_rows(request.POST),
     }
     return render(request, "frontend/isolation_batch.html", context)
 
@@ -616,6 +662,7 @@ def isolation_batch_done(request):
         "page_title": _("Isolierung – Übersicht"),
         "active_section": "workflow",
         "rows": rows,
+        "station_usages": _station_usages(request.GET.get("run")),
     }
     return render(request, "frontend/isolation_batch_done.html", context)
 
@@ -945,6 +992,8 @@ def library_prep_batch(request):
     dna_run_spec = (request.POST.get("dna_run_spec") or "").strip()
     rna_run_spec = (request.POST.get("rna_run_spec") or "").strip()
     upcr_spec = (request.POST.get("upcr_spec") or "").strip()
+    # Materialverbrauch gilt stationsweit (alle Proben gemeinsam), nicht je Probe.
+    usages, usage_error = _collect_reagent_usages(request.POST) if saving else ([], None)
 
     global_errors = {"step_date": "", "initials": "", "run": "", "library_mode": ""}
     rows, to_save, has_error, any_suggestion = [], [], False, False
@@ -1008,7 +1057,7 @@ def library_prep_batch(request):
                         row["errors"].setdefault(_LP_RNA_ERR.get(key, key), errs[0])
         rows.append(row)
 
-    if saving and not has_error:
+    if saving and not has_error and not usage_error:
         with transaction.atomic():
             for item in to_save:
                 step = item["form"].save(commit=False)
@@ -1030,12 +1079,14 @@ def library_prep_batch(request):
                     if dil and dil > 1:
                         step.dilution_remark = "1:%d" % int(dil)
                 step.save()
+            station_run = _save_station_usages(
+                ProcessStep.StepType.LIBRARY_PREP, parsed_date, initials_obj, usages)
         messages.success(
             request, _("Bibliotheksdaten für %(count)s Probe(n) erfasst.") % {"count": len(samples)})
-        ids = ",".join(str(sample.pk) for sample in samples)
-        return HttpResponseRedirect(f"{reverse('frontend:library_prep_batch_done')}?ids={ids}")
+        return HttpResponseRedirect(
+            _batch_done_url("frontend:library_prep_batch_done", samples, station_run))
     if saving:
-        messages.error(request, _("Bitte die markierten Felder prüfen."))
+        messages.error(request, usage_error or _("Bitte die markierten Felder prüfen."))
     elif calculating:
         if defaults is None:
             messages.info(request, _("Bitte zuerst einen Modus wählen."))
@@ -1063,6 +1114,8 @@ def library_prep_batch(request):
         "run_options": [{"value": "", "label": _("— bitte wählen —")}]
         + [{"value": r.pk, "label": f"{r.run_id} · {r.run_date:%d.%m.%Y}"}
            for r in SequencingRun.objects.order_by("-run_date", "run_id")],
+        "lot_options": _reagent_lot_options(),
+        "usage_rows": _reagent_usage_rows(request.POST),
     }
     return render(request, "frontend/library_prep_batch.html", context)
 
@@ -1096,6 +1149,7 @@ def library_prep_batch_done(request):
         "page_title": _("Bibliotheksverarbeitung – Übersicht"),
         "active_section": "workflow",
         "rows": rows,
+        "station_usages": _station_usages(request.GET.get("run")),
     }
     return render(request, "frontend/library_prep_batch_done.html", context)
 
@@ -1264,6 +1318,8 @@ def sequencing_batch(request):
     initials = (request.POST.get("initials") or "").strip()
     ffpe_bp = (request.POST.get("ffpe_bp") or "").strip()
     ccfna_bp = (request.POST.get("ccfna_bp") or "").strip()
+    # Materialverbrauch gilt stationsweit (alle Proben gemeinsam), nicht je Probe.
+    usages, usage_error = _collect_reagent_usages(request.POST) if saving else ([], None)
 
     global_errors = {"step_date": "", "initials": ""}
     rows, to_save, has_error, reads_total = [], [], False, 0
@@ -1311,18 +1367,21 @@ def sequencing_batch(request):
                         row["errors"][key] = errs[0]
         rows.append(row)
 
-    if saving and not has_error:
+    if saving and not has_error and not usage_error:
         with transaction.atomic():
             for form, sample in to_save:
                 step = form.save(commit=False)
                 step.sample = sample
                 step.save()
+            station_run = _save_station_usages(
+                ProcessStep.StepType.SEQUENCING_LOADING, _parse_date(step_date),
+                Employee.objects.filter(pk=initials).first(), usages)
         messages.success(
             request, _("Sequenzierbeladung für %(count)s Probe(n) erfasst.") % {"count": len(to_save)})
-        ids = ",".join(str(sample.pk) for sample in samples)
-        return HttpResponseRedirect(f"{reverse('frontend:sequencing_batch_done')}?ids={ids}")
+        return HttpResponseRedirect(
+            _batch_done_url("frontend:sequencing_batch_done", samples, station_run))
     if saving:
-        messages.error(request, _("Bitte die markierten Felder prüfen."))
+        messages.error(request, usage_error or _("Bitte die markierten Felder prüfen."))
 
     run_labels = sorted({run.run_id for run in runs.values() if run})
     context = {
@@ -1338,6 +1397,8 @@ def sequencing_batch(request):
         "run_label": ", ".join(run_labels) if run_labels else "—",
         "global_errors": global_errors,
         "employee_options": _employee_options(),
+        "lot_options": _reagent_lot_options(),
+        "usage_rows": _reagent_usage_rows(request.POST),
     }
     return render(request, "frontend/sequencing_batch.html", context)
 
@@ -1374,6 +1435,7 @@ def sequencing_batch_done(request):
         "active_section": "workflow",
         "rows": rows,
         "reads_total": reads_total,
+        "station_usages": _station_usages(request.GET.get("run")),
     }
     return render(request, "frontend/sequencing_batch_done.html", context)
 

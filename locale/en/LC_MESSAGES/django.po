@@ -1155,3 +1155,12 @@ msgstr "Total reads"
 
 msgid "Sequenzierbeladung für %(count)s Probe(n) erfasst."
 msgstr "Sequencing loading recorded for %(count)s sample(s)."
+
+msgid "Materialverbrauch gilt für diesen Stationslauf (alle Proben gemeinsam)."
+msgstr "Material consumption applies to this station run (all samples together)."
+
+msgid "Materialverbrauch (Station)"
+msgstr "Material consumption (station)"
+
+msgid "Erfasst für diesen Stationslauf (alle Proben gemeinsam)."
+msgstr "Recorded for this station run (all samples together)."

@@ -1,0 +1,29 @@
+{% load i18n ui %}
+{% comment %} Materialverbrauch eines Stationslaufs (Sammelerfassung-Übersicht).
+   Erwartet `station_usages` (Liste StationReagentUsage) im Kontext. {% endcomment %}
+{% if station_usages %}
+<div class="mt-8">
+    <h3 class="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">{% translate "Materialverbrauch (Station)" %}</h3>
+    <p class="mb-3 text-xs text-slate-500 dark:text-slate-400">{% translate "Erfasst für diesen Stationslauf (alle Proben gemeinsam)." %}</p>
+    {% table %}
+    <thead class="bg-slate-50 dark:bg-slate-900/40">
+        <tr>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Reagenz" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Charge" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Menge" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Einheit" %}</th>
+        </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+        {% for u in station_usages %}
+        <tr>
+            <td class="px-4 py-3 font-medium text-slate-700 dark:text-slate-300">{{ u.lot.article.reagent_name }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ u.lot.lot_id }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ u.quantity_used }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ u.unit }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+    {% endtable %}
+</div>
+{% endif %}

@@ -11,7 +11,8 @@ from django.utils import timezone
 from labor.models import (
     CalendarEvent, Device, Diagnosis, Document, Employee, Isolation,
     LibraryPrep, Panel, Patient, ProcessStep, Reagent, ReagentLot, Sample,
-    Sectioning, SequencingLoading, SequencingRun, StockMovement, UsesReagent,
+    Sectioning, SequencingLoading, SequencingRun, StationReagentUsage,
+    StationRun, StockMovement, UsesReagent,
 )
 
 
@@ -589,6 +590,56 @@ class WorkflowIsolationBatchTests(TestCase):
         self.assertContains(response, "NGS-BAT-A")
         self.assertContains(response, "10,00")   # deutsche Dezimaldarstellung (Komma)
 
+    # --- Stationsweiter Materialverbrauch ---
+
+    def _make_lot(self, lot_id="LOT-ISO", unit="µl"):
+        reagent = Reagent.objects.create(
+            article_number="ART-" + lot_id, reagent_name="Isolation Kit",
+            unit=unit, current_stock=10, minimum_stock=1)
+        return ReagentLot.objects.create(
+            lot_id=lot_id, article=reagent,
+            received_date=date(2026, 5, 1), expiry_date=date(2027, 5, 1))
+
+    def _valid_save(self, **extra):
+        data = {"action": "save", "samples": [self.a.pk, self.b.pk],
+                "step_date": "2026-06-04", "initials": self.emp.pk,
+                "nat_%s" % self.a.pk: "DNA", "conc_%s" % self.a.pk: "10.00",
+                "nat_%s" % self.b.pk: "RNA", "conc_%s" % self.b.pk: "5.50"}
+        data.update(extra)
+        return data
+
+    def test_station_usage_recorded_for_run(self):
+        lot = self._make_lot(unit="µl")
+        response = self.client.post(
+            reverse("frontend:isolation_batch"),
+            self._valid_save(usage_lot_0=lot.pk, usage_qty_0="7.50"))
+        run = StationRun.objects.get()
+        self.assertEqual(run.step_type, ProcessStep.StepType.ISOLATION)
+        self.assertEqual(run.initials_id, self.emp.pk)
+        self.assertEqual(run.run_date, date(2026, 6, 4))
+        usage = StationReagentUsage.objects.get()
+        self.assertEqual(usage.run_id, run.pk)
+        self.assertEqual(usage.lot_id, lot.pk)
+        self.assertEqual(usage.quantity_used, Decimal("7.50"))
+        self.assertEqual(usage.unit, "µl")          # Einheit aus dem Reagenz
+        self.assertRedirects(response, "%s?ids=%s,%s&run=%s" % (
+            reverse("frontend:isolation_batch_done"), self.a.pk, self.b.pk, run.pk))
+
+    def test_no_usage_creates_no_station_run(self):
+        self.client.post(reverse("frontend:isolation_batch"), self._valid_save())
+        self.assertFalse(StationRun.objects.exists())
+
+    def test_usage_without_quantity_blocks_save_atomically(self):
+        lot = self._make_lot()
+        response = self.client.post(
+            reverse("frontend:isolation_batch"),
+            self._valid_save(usage_lot_0=lot.pk, usage_qty_0=""))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            ProcessStep.objects.filter(step_type=ProcessStep.StepType.ISOLATION).exists())
+        self.assertFalse(StationRun.objects.exists())
+        self.assertEqual(StationReagentUsage.objects.count(), 0)
+
 
 class WorkflowLibraryPrepTests(TestCase):
     def setUp(self):
@@ -1010,6 +1061,50 @@ class WorkflowLibraryPrepBatchTests(TestCase):
         self.assertEqual(lp.h2o_volume_ul, Decimal("7.41"))
         self.assertEqual(lp.dilution_remark, "1:10")
 
+    # --- Stationsweiter Materialverbrauch ---
+
+    def _make_lot(self, lot_id="LOT-LP", unit="µl"):
+        reagent = Reagent.objects.create(
+            article_number="ART-" + lot_id, reagent_name="Library Kit",
+            unit=unit, current_stock=10, minimum_stock=1)
+        return ReagentLot.objects.create(
+            lot_id=lot_id, article=reagent,
+            received_date=date(2026, 5, 1), expiry_date=date(2027, 5, 1))
+
+    def test_station_usage_recorded_and_shown_in_overview(self):
+        lot = self._make_lot(unit="µl")
+        data = {"action": "save", "samples": [self.a.pk],
+                "step_date": "2026-06-10", "initials": self.emp.pk, "run": self.run.pk,
+                "library_mode": "TARGETED_DNA",
+                "usage_lot_0": lot.pk, "usage_qty_0": "12.00"}
+        data.update(self._row(self.a, i7="BC N701", i5="BC S502",
+                              dna_quantus="10.50", dna_tapestation="9.80", dna_fraglen="300"))
+        response = self.client.post(reverse("frontend:library_prep_batch"), data)
+        run = StationRun.objects.get()
+        self.assertEqual(run.step_type, ProcessStep.StepType.LIBRARY_PREP)
+        self.assertEqual(run.run_date, date(2026, 6, 10))
+        usage = StationReagentUsage.objects.get()
+        self.assertEqual(usage.lot_id, lot.pk)
+        self.assertEqual(usage.quantity_used, Decimal("12.00"))
+        # Übersicht (?run=) zeigt den Stationsverbrauch.
+        done = self.client.get(response.url)
+        self.assertContains(done, "Library Kit")
+        self.assertContains(done, "12,00")
+
+    def test_usage_without_quantity_blocks_save_atomically(self):
+        lot = self._make_lot()
+        data = {"action": "save", "samples": [self.a.pk],
+                "step_date": "2026-06-10", "initials": self.emp.pk, "run": self.run.pk,
+                "library_mode": "TARGETED_DNA",
+                "usage_lot_0": lot.pk, "usage_qty_0": ""}
+        data.update(self._row(self.a, i7="BC N701", i5="BC S502",
+                              dna_quantus="10.50", dna_tapestation="9.80", dna_fraglen="300"))
+        response = self.client.post(reverse("frontend:library_prep_batch"), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            ProcessStep.objects.filter(step_type=ProcessStep.StepType.LIBRARY_PREP).exists())
+        self.assertFalse(StationRun.objects.exists())
+
 
 class WorkflowSequencingTests(TestCase):
     def setUp(self):
@@ -1329,6 +1424,45 @@ class WorkflowSequencingBatchTests(TestCase):
         self.assertContains(response, "NGS-SQB-A")
         self.assertContains(response, "20,00")       # sample conc. (deutsch lokalisiert)
         self.assertContains(response, "4000000")     # Reads
+
+    # --- Stationsweiter Materialverbrauch ---
+
+    def _make_lot(self, lot_id="LOT-SQB", unit="µl"):
+        reagent = Reagent.objects.create(
+            article_number="ART-" + lot_id, reagent_name="Sequencing Kit",
+            unit=unit, current_stock=10, minimum_stock=1)
+        return ReagentLot.objects.create(
+            lot_id=lot_id, article=reagent,
+            received_date=date(2026, 5, 1), expiry_date=date(2027, 5, 1))
+
+    def test_station_usage_recorded_and_shown_in_overview(self):
+        lot = self._make_lot(unit="µl")
+        data = {"action": "save", "samples": [self.a.pk],
+                "step_date": "2026-06-12", "initials": self.emp.pk,
+                "usage_lot_0": lot.pk, "usage_qty_0": "3.00"}
+        data.update(self._valid_row(self.a))
+        response = self.client.post(reverse("frontend:sequencing_batch"), data)
+        run = StationRun.objects.get()
+        self.assertEqual(run.step_type, ProcessStep.StepType.SEQUENCING_LOADING)
+        usage = StationReagentUsage.objects.get()
+        self.assertEqual(usage.lot_id, lot.pk)
+        self.assertEqual(usage.quantity_used, Decimal("3.00"))
+        done = self.client.get(response.url)
+        self.assertContains(done, "Sequencing Kit")
+        self.assertContains(done, "3,00")
+
+    def test_usage_without_quantity_blocks_save_atomically(self):
+        lot = self._make_lot()
+        data = {"action": "save", "samples": [self.a.pk],
+                "step_date": "2026-06-12", "initials": self.emp.pk,
+                "usage_lot_0": lot.pk, "usage_qty_0": ""}
+        data.update(self._valid_row(self.a))
+        response = self.client.post(reverse("frontend:sequencing_batch"), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            ProcessStep.objects.filter(
+                step_type=ProcessStep.StepType.SEQUENCING_LOADING).exists())
+        self.assertFalse(StationRun.objects.exists())
 
 
 class InventoryTests(TestCase):

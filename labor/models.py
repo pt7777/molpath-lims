@@ -508,6 +508,65 @@ class UsesReagent(models.Model):
 
 
 # =====================================================================
+#  Stationsweiter Reagenzienverbrauch (je Stationslauf, alle Proben gemeinsam)
+# =====================================================================
+
+class StationRun(models.Model):
+    """Ein Stationslauf der Sammelerfassung.
+
+    Hält den Materialverbrauch **einer Workflowstation für alle gemeinsam
+    verarbeiteten Proben** fest (nicht je Probe — dafür gibt es `UsesReagent`).
+    Beispiel: „Station Bibliotheksvorbereitung, Lauf vom 23.06.2026" verbrauchte
+    Charge X: 5 µl, Charge Y: 2 Stk. Entsteht nur, wenn mindestens eine
+    Verbrauchszeile erfasst wird.
+    """
+    station_run_id = models.AutoField(primary_key=True)
+    # Welche Station (Diskriminator = ProcessStep.StepType, gleiche Werte).
+    step_type = models.CharField(max_length=30, choices=ProcessStep.StepType.choices)
+    run_date = models.DateField()
+    initials = models.ForeignKey(
+        Employee, on_delete=models.PROTECT, related_name="station_runs",
+        db_column="initials",
+    )
+
+    class Meta:
+        db_table = "STATION_RUN"
+        verbose_name = "Stationslauf"
+        verbose_name_plural = "Stationsläufe"
+
+    def __str__(self):
+        return f"{self.get_step_type_display()} · {self.run_date}"
+
+
+class StationReagentUsage(models.Model):
+    """Eine Verbrauchszeile eines Stationslaufs (Charge + Menge)."""
+    run = models.ForeignKey(
+        StationRun, on_delete=models.CASCADE, related_name="reagent_usages",
+    )
+    lot = models.ForeignKey(
+        ReagentLot, on_delete=models.PROTECT, related_name="station_usages",
+        db_column="lot_id",
+    )
+    quantity_used = models.DecimalField(
+        max_digits=10, decimal_places=2, validators=[MinValueValidator(0)],
+    )
+    unit = models.CharField(max_length=30)               # i.d.R. = Reagent.unit
+
+    class Meta:
+        db_table = "STATION_REAGENT_USAGE"
+        verbose_name = "Stations-Reagenzienverbrauch"
+        verbose_name_plural = "Stations-Reagenzienverbräuche"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["run", "lot"], name="uq_station_reagent_usage",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.lot_id}: {self.quantity_used} {self.unit}"
+
+
+# =====================================================================
 #  M:N-Durchgangstabellen
 # =====================================================================
 

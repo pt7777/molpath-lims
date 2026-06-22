@@ -1,11 +1,11 @@
 from django.contrib import admin
-from unfold.admin import ModelAdmin
+from unfold.admin import ModelAdmin, TabularInline
 
 from .models import (
     Patient, Diagnosis, Device, Employee, Method, Panel,
     Reagent, ReagentLot, SequencingRun, Sample, ProcessStep,
     Sectioning, Isolation, LibraryPrep, SequencingLoading, UsesReagent,
-    Document, CalendarEvent, StockMovement,
+    Document, CalendarEvent, StockMovement, StationRun, StationReagentUsage,
 )
 
 
@@ -139,3 +139,23 @@ class StockMovementAdmin(ModelAdmin):
     list_display = ("reagent", "movement_type", "quantity", "performed_by", "created_at")
     list_filter = ("movement_type", "created_at")
     search_fields = ("reagent__article_number", "reagent__reagent_name", "note")
+
+
+# Stationsweiter Reagenzienverbrauch (Sammelerfassung)
+class StationReagentUsageInline(TabularInline):
+    model = StationReagentUsage
+    extra = 0
+
+
+@admin.register(StationRun)
+class StationRunAdmin(ModelAdmin):
+    list_display = ("station_run_id", "step_type", "run_date", "initials")
+    list_filter = ("step_type", "run_date")
+    inlines = [StationReagentUsageInline]
+
+
+@admin.register(StationReagentUsage)
+class StationReagentUsageAdmin(ModelAdmin):
+    list_display = ("run", "lot", "quantity_used", "unit")
+    list_filter = ("lot__article",)
+    search_fields = ("run__station_run_id", "lot__lot_id")

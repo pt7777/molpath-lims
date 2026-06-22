@@ -76,6 +76,11 @@
         </div>
     </div>
 
+    <div>
+        <p class="mb-2 text-xs text-slate-500 dark:text-slate-400">{% translate "Materialverbrauch gilt für diesen Stationslauf (alle Proben gemeinsam)." %}</p>
+        {% include "frontend/partials/_reagent_usage_fields.html" %}
+    </div>
+
     <div class="flex items-center gap-3">
         <button type="submit" name="action" value="save" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Erfassen" %}</button>
         <a href="{% url 'frontend:station_sequencing' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">{% translate "Abbrechen" %}</a>

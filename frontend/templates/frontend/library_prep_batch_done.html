@@ -51,6 +51,8 @@
 </div>
 {% endif %}
 
+{% include "frontend/partials/_station_usage_summary.html" %}
+
 <div class="mt-6">
     <a href="{% url 'frontend:station_library_prep' %}" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Zurück zur Station" %}</a>
 </div>
