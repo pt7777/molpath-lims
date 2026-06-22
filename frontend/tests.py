@@ -10,8 +10,8 @@ from django.utils import timezone
 
 from labor.models import (
     CalendarEvent, Device, Diagnosis, Document, Employee, Isolation,
-    LibraryPrep, Patient, ProcessStep, Reagent, ReagentLot, Sample, Sectioning,
-    SequencingLoading, SequencingRun, StockMovement, UsesReagent,
+    LibraryPrep, Panel, Patient, ProcessStep, Reagent, ReagentLot, Sample,
+    Sectioning, SequencingLoading, SequencingRun, StockMovement, UsesReagent,
 )
 
 
@@ -807,6 +807,148 @@ class WorkflowLibraryPrepTests(TestCase):
         self.assertFalse(
             self.due.process_steps.filter(
                 step_type=ProcessStep.StepType.LIBRARY_PREP).exists())
+
+
+class WorkflowLibraryPrepBatchTests(TestCase):
+    """Sammelerfassung der Bibliotheksdaten (Bereich 1): mehrere Proben, Modus-Logik."""
+
+    def setUp(self):
+        self.emp = Employee.objects.create(initials="EF", last_name="Fiktiv", first_name="Erika")
+        self.diag = Diagnosis.objects.get(diagnosis_name="NSCLC")
+        self.pat = Patient.objects.create(
+            patient_id="PLB", last_name="Testfall", first_name="Max", birth_date=date(1970, 2, 2))
+        device = Device.objects.create(inventory_number="DEVB", device_name="NextSeq 550")
+        self.run = SequencingRun.objects.create(
+            run_id="RUNB", run_date=date(2026, 6, 1), device=device)
+        self.panel = Panel.objects.create(panel_name="TSO500")
+
+        def _due(internal_id):
+            s = Sample.objects.create(
+                hist_sample_id="H-" + internal_id, internal_id=internal_id,
+                entry_date=date(2026, 6, 1), material_type="FFPE",
+                tumor_content=Decimal("30"), patient=self.pat, diagnosis=self.diag)
+            Sectioning.objects.create(
+                sample=s, step_date=date(2026, 6, 2), initials=self.emp, section_count=4)
+            Isolation.objects.create(
+                sample=s, step_date=date(2026, 6, 3), initials=self.emp,
+                nucleic_acid_type=ProcessStep.NucleicAcid.DNA,
+                concentration=Decimal("12.00"), negative_control_ltb=True)
+            return s
+
+        self.a = _due("NGS-LPB-A")
+        self.b = _due("NGS-LPB-B")
+        # Nur geschnitten -> keine Isolierung -> nicht fällig.
+        self.fresh = Sample.objects.create(
+            hist_sample_id="H-LPB-F", internal_id="NGS-LPB-F",
+            entry_date=date(2026, 6, 1), material_type="FFPE",
+            tumor_content=Decimal("30"), patient=self.pat, diagnosis=self.diag)
+        Sectioning.objects.create(
+            sample=self.fresh, step_date=date(2026, 6, 2), initials=self.emp, section_count=4)
+
+    def _row(self, sample, **fields):
+        return {"%s_%s" % (key, sample.pk): value for key, value in fields.items()}
+
+    def test_worklist_is_multiselect_form(self):
+        response = self.client.get(reverse("frontend:station_library_prep"))
+        self.assertContains(response, reverse("frontend:library_prep_batch"))
+        self.assertContains(response, 'name="samples"')
+
+    def test_batch_display_lists_selected_samples(self):
+        response = self.client.post(
+            reverse("frontend:library_prep_batch"), {"samples": [self.a.pk, self.b.pk]})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "NGS-LPB-A")
+        self.assertContains(response, 'name="i7_%s"' % self.a.pk)
+        self.assertContains(response, 'name="dna_quantus_%s"' % self.b.pk)
+        self.assertContains(response, "12,00")   # Start DNA aus Isolierung
+
+    def test_empty_selection_redirects(self):
+        response = self.client.post(reverse("frontend:library_prep_batch"), {"samples": []})
+        self.assertRedirects(response, reverse("frontend:station_library_prep"))
+
+    def test_targeted_dna_creates_only_dna_step(self):
+        data = {"action": "save", "samples": [self.a.pk],
+                "step_date": "2026-06-10", "initials": self.emp.pk, "run": self.run.pk,
+                "library_mode": "TARGETED_DNA", "upcr_spec": "UPCR-1"}
+        data.update(self._row(self.a, panel=self.panel.pk, i7="BC N701", i5="BC S502",
+                               dna_quantus="10.50", dna_tapestation="9.80", dna_fraglen="300",
+                               comment="ok"))
+        response = self.client.post(reverse("frontend:library_prep_batch"), data)
+        self.assertRedirects(
+            response,
+            "%s?ids=%s" % (reverse("frontend:library_prep_batch_done"), self.a.pk))
+        steps = self.a.process_steps.filter(step_type=ProcessStep.StepType.LIBRARY_PREP)
+        self.assertEqual([s.nucleic_acid_type for s in steps], ["DNA"])
+        lp = steps.get().libraryprep
+        self.assertEqual(lp.library_mode, "TARGETED_DNA")
+        self.assertEqual(lp.panel_id, self.panel.pk)
+        self.assertEqual(lp.conc_quantus, Decimal("10.50"))
+        self.assertEqual(lp.upcr_spec, "UPCR-1")
+        self.assertIsNone(lp.input_ng)   # Bereich 2 folgt später
+
+    def test_multimodal_creates_dna_and_rna_steps(self):
+        data = {"action": "save", "samples": [self.a.pk],
+                "step_date": "2026-06-10", "initials": self.emp.pk, "run": self.run.pk,
+                "library_mode": "MULTIMODAL", "dna_run_spec": "D-spec", "rna_run_spec": "R-spec"}
+        data.update(self._row(self.a, panel=self.panel.pk, i7="BC N701", i5="BC S502",
+                               dna_quantus="10.50", dna_tapestation="9.80", dna_fraglen="300",
+                               rna_quantus="8.20", rna_tapestation="7.90", rna_fraglen="250",
+                               comment="ok"))
+        response = self.client.post(reverse("frontend:library_prep_batch"), data)
+        self.assertEqual(response.status_code, 302)
+        steps = {s.nucleic_acid_type: s.libraryprep for s in
+                 self.a.process_steps.filter(step_type=ProcessStep.StepType.LIBRARY_PREP)}
+        self.assertEqual(set(steps), {"DNA", "RNA"})
+        self.assertEqual(steps["DNA"].conc_quantus, Decimal("10.50"))
+        self.assertEqual(steps["DNA"].run_spec, "D-spec")
+        self.assertEqual(steps["RNA"].conc_quantus, Decimal("8.20"))
+        self.assertEqual(steps["RNA"].run_spec, "R-spec")
+
+    def test_batch_save_is_atomic_on_error(self):
+        # Probe b ohne Quantus -> gesamte Sammelerfassung schlägt fehl.
+        data = {"action": "save", "samples": [self.a.pk, self.b.pk],
+                "step_date": "2026-06-10", "initials": self.emp.pk, "run": self.run.pk,
+                "library_mode": "TARGETED_DNA"}
+        data.update(self._row(self.a, i7="BC N701", i5="BC S502",
+                               dna_quantus="10.50", dna_tapestation="9.80", dna_fraglen="300"))
+        data.update(self._row(self.b, i7="BC N702", i5="BC S503",
+                               dna_quantus="", dna_tapestation="9.80", dna_fraglen="300"))
+        response = self.client.post(reverse("frontend:library_prep_batch"), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            ProcessStep.objects.filter(step_type=ProcessStep.StepType.LIBRARY_PREP).exists())
+
+    def test_missing_run_is_rejected(self):
+        data = {"action": "save", "samples": [self.a.pk],
+                "step_date": "2026-06-10", "initials": self.emp.pk, "run": "",
+                "library_mode": "TARGETED_DNA"}
+        data.update(self._row(self.a, i7="BC N701", i5="BC S502",
+                               dna_quantus="10.50", dna_tapestation="9.80", dna_fraglen="300"))
+        response = self.client.post(reverse("frontend:library_prep_batch"), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            ProcessStep.objects.filter(step_type=ProcessStep.StepType.LIBRARY_PREP).exists())
+
+    def test_batch_ignores_non_due_samples(self):
+        response = self.client.post(
+            reverse("frontend:library_prep_batch"), {"samples": [self.a.pk, self.fresh.pk]})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "NGS-LPB-A")
+        self.assertNotContains(response, "NGS-LPB-F")
+
+    def test_overview_lists_recorded_samples(self):
+        LibraryPrep.objects.create(
+            sample=self.a, step_date=date(2026, 6, 10), initials=self.emp, run=self.run,
+            nucleic_acid_type=ProcessStep.NucleicAcid.DNA, panel=self.panel,
+            library_mode="TARGETED_DNA", index_i7="BC N701", index_i5="BC S502",
+            conc_quantus=Decimal("10.50"), conc_tapestation=Decimal("9.80"),
+            fragment_length_bp=300)
+        response = self.client.get(
+            reverse("frontend:library_prep_batch_done") + "?ids=%s" % self.a.pk)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "NGS-LPB-A")
+        self.assertContains(response, "TSO500")          # Panel
+        self.assertContains(response, "Targeted DNA")    # Modus-Label
 
 
 class WorkflowSequencingTests(TestCase):

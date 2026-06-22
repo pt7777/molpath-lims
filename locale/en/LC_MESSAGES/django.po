@@ -1011,3 +1011,78 @@ msgstr "Isolation recorded for %(count)s sample(s)."
 
 msgid "Bitte die markierten Felder prüfen."
 msgstr "Please check the highlighted fields."
+
+msgid "Panel"
+msgstr "Panel"
+
+msgid "Modus"
+msgstr "Mode"
+
+msgid "Quantus"
+msgstr "Quantus"
+
+msgid "TapeStation"
+msgstr "TapeStation"
+
+msgid "Laufnummer"
+msgstr "Run number"
+
+msgid "Library Prep Datum"
+msgstr "Library prep date"
+
+msgid "Bibliotheksdaten"
+msgstr "Library data"
+
+msgid "Lauf-Spezifikationen"
+msgstr "Run specifications"
+
+msgid "Lauf-Spezifikation DNA"
+msgstr "Run specification DNA"
+
+msgid "Lauf-Spezifikation RNA"
+msgstr "Run specification RNA"
+
+msgid "Lauf-Spezifikation UPCR"
+msgstr "Run specification UPCR"
+
+msgid "Final Library Prep DNA"
+msgstr "Final library prep DNA"
+
+msgid "Final Library Prep RNA"
+msgstr "Final library prep RNA"
+
+msgid "nur Multimodal"
+msgstr "Multimodal only"
+
+msgid "Start DNA (ng/µl)"
+msgstr "Start DNA (ng/µl)"
+
+msgid "Mehrere Proben gemeinsam verarbeiten."
+msgstr "Process several samples together."
+
+msgid "Bei NGS Multimodal."
+msgstr "For NGS Multimodal."
+
+msgid "Bei Targeted DNA."
+msgstr "For Targeted DNA."
+
+msgid "Bibliotheksverarbeitung – Sammelerfassung"
+msgstr "Library processing – batch entry"
+
+msgid "Bibliotheksverarbeitung – Übersicht"
+msgstr "Library processing – overview"
+
+msgid "Bitte ein gültiges Datum angeben."
+msgstr "Please enter a valid date."
+
+msgid "Bitte einen Bearbeiter wählen."
+msgstr "Please select an operator."
+
+msgid "Bitte einen Lauf wählen."
+msgstr "Please select a run."
+
+msgid "Bitte einen Modus wählen."
+msgstr "Please select a mode."
+
+msgid "Bibliotheksdaten für %(count)s Probe(n) erfasst."
+msgstr "Library data recorded for %(count)s sample(s)."

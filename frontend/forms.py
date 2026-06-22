@@ -146,6 +146,28 @@ class LibraryPrepForm(forms.ModelForm):
         return cleaned
 
 
+class LibraryPrepDataForm(forms.ModelForm):
+    """Bereich-1-Bibliotheksdaten je (Probe, NAT) für die Sammelerfassung.
+
+    Validiert nur die je Schritt erfassten Bibliotheksfelder (Indizes, Final
+    Library Prep Quantus/TapeStation/Fragmentlänge, Kommentar). Die globalen
+    Felder (run/step_date/initials/panel/library_mode/run_spec/upcr_spec) und die
+    per-NAT-/Modus-Logik setzt die View; Volumen/Input (Bereich 2) bleiben offen.
+    """
+    class Meta:
+        model = LibraryPrep
+        fields = ["index_i7", "index_i5", "conc_quantus", "conc_tapestation",
+                  "fragment_length_bp", "comment"]
+
+    def clean(self):
+        cleaned = super().clean()
+        for field in ("conc_quantus", "conc_tapestation"):
+            value = cleaned.get(field)
+            if value is not None and value < 0:
+                self.add_error(field, _("Wert darf nicht negativ sein."))
+        return cleaned
+
+
 class ReagentForm(forms.ModelForm):
     """Anlegen/Bearbeiten eines Reagenzes (Bestandsverwaltung).
 

@@ -1,0 +1,57 @@
+{% extends "frontend/base.html" %}
+{% load i18n ui %}
+
+{% block content %}
+<div class="mb-6">
+    <a href="{% url 'frontend:station_library_prep' %}" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← {% translate "Station Bibliotheksvorbereitung" %}</a>
+    <h2 class="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">{% translate "Bibliotheksverarbeitung – Übersicht" %}</h2>
+    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{% translate "Erfasste Proben dieser Sammelerfassung." %}</p>
+</div>
+
+{% if rows %}
+{% table %}
+<thead class="bg-slate-50 dark:bg-slate-900/40">
+    <tr>
+        <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Interne ID" %}</th>
+        <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Probe-ID" %}</th>
+        <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Nukleinsäure" %}</th>
+        <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Modus" %}</th>
+        <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Panel" %}</th>
+        <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Quantus" %}</th>
+        <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "TapeStation" %}</th>
+        <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Fragmentlänge (bp)" %}</th>
+        <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Laufnummer" %}</th>
+        <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Datum" %}</th>
+        <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Bearbeiter" %}</th>
+    </tr>
+</thead>
+<tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+    {% for row in rows %}
+    <tr>
+        <td class="px-4 py-3 font-medium">
+            <a href="{% url 'frontend:sample_detail' row.sample.pk %}" class="text-brand hover:underline dark:text-sky-400">{{ row.sample.internal_id }}</a>
+        </td>
+        <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.sample.hist_sample_id }}</td>
+        <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.nat }}</td>
+        <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.mode }}</td>
+        <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.panel }}</td>
+        <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.conc_quantus }}</td>
+        <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.conc_tapestation }}</td>
+        <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.fragment_length_bp }}</td>
+        <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.run }}</td>
+        <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.date|date:"d.m.Y" }}</td>
+        <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.initials }}</td>
+    </tr>
+    {% endfor %}
+</tbody>
+{% endtable %}
+{% else %}
+<div class="rounded-xl border border-dashed border-slate-200 py-12 text-center dark:border-slate-700">
+    <p class="text-sm text-slate-400 dark:text-slate-500">{% translate "Keine Proben gefunden." %}</p>
+</div>
+{% endif %}
+
+<div class="mt-6">
+    <a href="{% url 'frontend:station_library_prep' %}" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Zurück zur Station" %}</a>
+</div>
+{% endblock %}

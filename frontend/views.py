@@ -14,13 +14,14 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from labor.models import (
-    CalendarEvent, Device, Diagnosis, Document, Employee, ProcessStep, Reagent,
-    ReagentLot, Sample, Sectioning, SequencingRun, StockMovement, UsesReagent,
+    CalendarEvent, Device, Diagnosis, Document, Employee, LibraryPrep, Panel,
+    ProcessStep, Reagent, ReagentLot, Sample, Sectioning, SequencingRun,
+    StockMovement, UsesReagent,
 )
 
 from .forms import (
-    DeviceForm, DocumentForm, EmployeeForm, IsolationForm, LibraryPrepForm,
-    ReagentForm, ReagentLotForm, SampleForm, SectioningForm,
+    DeviceForm, DocumentForm, EmployeeForm, IsolationForm, LibraryPrepDataForm,
+    LibraryPrepForm, ReagentForm, ReagentLotForm, SampleForm, SectioningForm,
     SequencingLoadingForm, StockAdjustForm,
 )
 
@@ -658,6 +659,17 @@ def _parse_decimal(raw):
         return None
 
 
+def _parse_date(raw):
+    """Wandelt eine ISO-Eingabe (YYYY-MM-DD) in ein date um (None bei leer/ungültig)."""
+    raw = (raw or "").strip()
+    if not raw:
+        return None
+    try:
+        return datetime.strptime(raw, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
 def _library_prep_volumes(calc):
     """DNA-/H2O-Volumen aus Konzentration, Ziel-Input und Zielvolumen.
 
@@ -763,6 +775,219 @@ def library_prep_create(request, pk):
         + [{"value": r.pk, "label": f"{r.run_id} · {r.run_date:%d.%m.%Y}"} for r in runs],
     }
     return render(request, "frontend/library_prep_form.html", context)
+
+
+# Per-Probe-Felder der Bibliotheks-Sammelerfassung (Bereich 1).
+_LP_ROW_FIELDS = ("panel", "i7", "i5", "dna_quantus", "dna_tapestation",
+                  "dna_fraglen", "rna_quantus", "rna_tapestation", "rna_fraglen",
+                  "comment")
+# Abbildung der LibraryPrepDataForm-Feldfehler auf die Zeilen-Feldnamen (DNA/RNA).
+_LP_DNA_ERR = {"index_i7": "i7", "index_i5": "i5", "conc_quantus": "dna_quantus",
+               "conc_tapestation": "dna_tapestation", "fragment_length_bp": "dna_fraglen",
+               "comment": "comment"}
+_LP_RNA_ERR = {"index_i7": "i7", "index_i5": "i5", "conc_quantus": "rna_quantus",
+               "conc_tapestation": "rna_tapestation", "fragment_length_bp": "rna_fraglen",
+               "comment": "comment"}
+
+
+def _panel_options():
+    """Auswahloptionen aller Panels (String-Werte, damit Re-Select nach Fehler greift)."""
+    panels = Panel.objects.order_by("panel_name")
+    return [{"value": "", "label": _("— bitte wählen —")}] + [
+        {"value": str(p.pk), "label": p.panel_name} for p in panels]
+
+
+def _isolation_dna_conc(samples):
+    """Map sample_pk -> DNA-Isolierungskonzentration (Start DNA) für die Anzeige."""
+    steps = (
+        ProcessStep.objects
+        .filter(sample__in=samples, step_type=ProcessStep.StepType.ISOLATION,
+                nucleic_acid_type=ProcessStep.NucleicAcid.DNA)
+        .select_related("isolation")
+    )
+    return {s.sample_id: s.detail.concentration for s in steps if s.detail}
+
+
+def _lp_data_form(vals, quantus_key, tapestation_key, fraglen_key):
+    """Baut ein LibraryPrepDataForm für einen DNA- bzw. RNA-Schritt aus den Zeilenwerten."""
+    return LibraryPrepDataForm({
+        "index_i7": vals["i7"], "index_i5": vals["i5"],
+        "conc_quantus": vals[quantus_key], "conc_tapestation": vals[tapestation_key],
+        "fragment_length_bp": vals[fraglen_key], "comment": vals["comment"],
+    })
+
+
+def library_prep_batch(request):
+    """Sammelerfassung der Bibliotheksdaten (Bereich 1) für mehrere Proben (No-JS).
+
+    Zwei Phasen über denselben Endpoint (wie isolation_batch):
+    1. Arbeitsliste postet markierte Proben -> Formular (Datum vorbelegt).
+    2. `action=save` -> je Probe wird abhängig vom Modus ein DNA-Schritt
+       (Targeted DNA) bzw. ein DNA- + ein RNA-Schritt (NGS Multimodal) gemeinsam
+       in einer Transaktion angelegt; danach Weiterleitung auf die Übersicht.
+
+    Generelle Angaben (Datum, Bearbeiter, Laufnummer, Modus, Lauf-Spezifikationen)
+    gelten global; Panel/Indizes/Final-DNA/-RNA/Kommentar werden je Probe erfasst.
+    Volumen/Input (Input-Rechner, Bereich 2) folgen in einem späteren Schritt.
+    """
+    if request.method != "POST":
+        return redirect("frontend:station_library_prep")
+
+    pks = request.POST.getlist("samples")
+    samples = list(
+        _samples_due_for_library_prep()
+        .select_related("patient", "diagnosis")
+        .filter(pk__in=pks)
+        .order_by("entry_date", "internal_id")
+    )
+    if not samples:
+        messages.info(request, _("Bitte mindestens eine fällige Probe auswählen."))
+        return redirect("frontend:station_library_prep")
+
+    Mode = LibraryPrep.LibraryMode
+    saving = request.POST.get("action") == "save"
+    start_dna = _isolation_dna_conc(samples)
+
+    # Globale Angaben (sticky über Roundtrips).
+    step_date = (request.POST.get("step_date") or "").strip() if saving else timezone.localdate().isoformat()
+    initials = (request.POST.get("initials") or "").strip()
+    run = (request.POST.get("run") or "").strip()
+    mode = (request.POST.get("library_mode") or "").strip()
+    dna_run_spec = (request.POST.get("dna_run_spec") or "").strip()
+    rna_run_spec = (request.POST.get("rna_run_spec") or "").strip()
+    upcr_spec = (request.POST.get("upcr_spec") or "").strip()
+
+    global_errors = {"step_date": "", "initials": "", "run": "", "library_mode": ""}
+    rows, to_save, has_error = [], [], False
+    initials_obj = run_obj = parsed_date = None
+
+    if saving:
+        parsed_date = _parse_date(step_date)
+        if parsed_date is None:
+            global_errors["step_date"] = _("Bitte ein gültiges Datum angeben.")
+        initials_obj = Employee.objects.filter(pk=initials).first()
+        if initials_obj is None:
+            global_errors["initials"] = _("Bitte einen Bearbeiter wählen.")
+        run_obj = SequencingRun.objects.filter(pk=run).first()
+        if run_obj is None:
+            global_errors["run"] = _("Bitte einen Lauf wählen.")
+        if mode not in Mode.values:
+            global_errors["library_mode"] = _("Bitte einen Modus wählen.")
+        has_error = any(global_errors.values())
+
+    is_multimodal = mode == Mode.MULTIMODAL
+
+    for sample in samples:
+        sid = sample.pk
+        vals = {f: ((request.POST.get(f"{f}_{sid}") or "").strip() if saving else "")
+                for f in _LP_ROW_FIELDS}
+        row = {
+            "sample": sample,
+            "start_dna": start_dna.get(sid),
+            "names": {f: f"{f}_{sid}" for f in _LP_ROW_FIELDS},
+            "vals": vals,
+            "errors": {},
+        }
+        if saving:
+            panel_obj = Panel.objects.filter(pk=vals["panel"]).first() if vals["panel"] else None
+            dna_form = _lp_data_form(vals, "dna_quantus", "dna_tapestation", "dna_fraglen")
+            if dna_form.is_valid():
+                to_save.append({"form": dna_form, "sample": sample,
+                                "nat": ProcessStep.NucleicAcid.DNA, "panel_obj": panel_obj,
+                                "run_spec": dna_run_spec if is_multimodal else ""})
+            else:
+                has_error = True
+                for key, errs in dna_form.errors.items():
+                    row["errors"][_LP_DNA_ERR.get(key, key)] = errs[0]
+            if is_multimodal:
+                rna_form = _lp_data_form(vals, "rna_quantus", "rna_tapestation", "rna_fraglen")
+                if rna_form.is_valid():
+                    to_save.append({"form": rna_form, "sample": sample,
+                                    "nat": ProcessStep.NucleicAcid.RNA, "panel_obj": panel_obj,
+                                    "run_spec": rna_run_spec})
+                else:
+                    has_error = True
+                    for key, errs in rna_form.errors.items():
+                        row["errors"].setdefault(_LP_RNA_ERR.get(key, key), errs[0])
+        rows.append(row)
+
+    if saving and not has_error:
+        with transaction.atomic():
+            for item in to_save:
+                step = item["form"].save(commit=False)
+                step.sample = item["sample"]
+                step.run = run_obj
+                step.step_date = parsed_date
+                step.initials = initials_obj
+                step.nucleic_acid_type = item["nat"]
+                step.panel = item["panel_obj"]
+                step.library_mode = mode
+                step.run_spec = item["run_spec"]
+                step.upcr_spec = upcr_spec if mode == Mode.TARGETED_DNA else ""
+                step.save()
+        messages.success(
+            request, _("Bibliotheksdaten für %(count)s Probe(n) erfasst.") % {"count": len(samples)})
+        ids = ",".join(str(sample.pk) for sample in samples)
+        return HttpResponseRedirect(f"{reverse('frontend:library_prep_batch_done')}?ids={ids}")
+    if saving:
+        messages.error(request, _("Bitte die markierten Felder prüfen."))
+
+    context = {
+        "page_title": _("Bibliotheksverarbeitung – Sammelerfassung"),
+        "active_section": "workflow",
+        "rows": rows,
+        "sample_pks": [sample.pk for sample in samples],
+        "step_date": step_date,
+        "initials": initials,
+        "run": run,
+        "library_mode": mode,
+        "is_multimodal": is_multimodal,
+        "dna_run_spec": dna_run_spec,
+        "rna_run_spec": rna_run_spec,
+        "upcr_spec": upcr_spec,
+        "global_errors": global_errors,
+        "employee_options": _employee_options(),
+        "panel_options": _panel_options(),
+        "mode_options": [{"value": "", "label": _("— bitte wählen —")}]
+        + [{"value": c, "label": l} for c, l in Mode.choices],
+        "run_options": [{"value": "", "label": _("— bitte wählen —")}]
+        + [{"value": r.pk, "label": f"{r.run_id} · {r.run_date:%d.%m.%Y}"}
+           for r in SequencingRun.objects.order_by("-run_date", "run_id")],
+    }
+    return render(request, "frontend/library_prep_batch.html", context)
+
+
+def library_prep_batch_done(request):
+    """Übersicht der gerade gemeinsam erfassten Bibliotheksdaten (Proben via ?ids=)."""
+    ids = [int(x) for x in request.GET.get("ids", "").split(",") if x.strip().isdigit()]
+    steps = (
+        ProcessStep.objects
+        .filter(sample_id__in=ids, step_type=ProcessStep.StepType.LIBRARY_PREP)
+        .select_related("sample", "sample__patient", "initials", "libraryprep",
+                        "libraryprep__panel")
+        .order_by("sample__entry_date", "sample__internal_id", "nucleic_acid_type")
+    )
+    rows = []
+    for step in steps:
+        d = step.detail
+        rows.append({
+            "sample": step.sample,
+            "nat": step.nucleic_acid_type,
+            "panel": d.panel.panel_name if d and d.panel else "—",
+            "mode": d.get_library_mode_display() if d and d.library_mode else "—",
+            "conc_quantus": d.conc_quantus if d else None,
+            "conc_tapestation": d.conc_tapestation if d else None,
+            "fragment_length_bp": d.fragment_length_bp if d else None,
+            "run": d.run_id if d else "—",
+            "date": step.step_date,
+            "initials": step.initials,
+        })
+    context = {
+        "page_title": _("Bibliotheksverarbeitung – Übersicht"),
+        "active_section": "workflow",
+        "rows": rows,
+    }
+    return render(request, "frontend/library_prep_batch_done.html", context)
 
 
 def _samples_due_for_sequencing():

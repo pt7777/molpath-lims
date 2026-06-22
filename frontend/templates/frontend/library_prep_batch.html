@@ -1,0 +1,87 @@
+{% extends "frontend/base.html" %}
+{% load i18n ui %}
+
+{% block content %}
+<div class="mb-6">
+    <a href="{% url 'frontend:station_library_prep' %}" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← {% translate "Station Bibliotheksvorbereitung" %}</a>
+    <h2 class="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">{% translate "Bibliotheksverarbeitung – Sammelerfassung" %}</h2>
+    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{% translate "Mehrere Proben gemeinsam verarbeiten." %}</p>
+</div>
+
+<form method="post" action="{% url 'frontend:library_prep_batch' %}" class="space-y-6">
+    {% csrf_token %}
+    {% for pk in sample_pks %}<input type="hidden" name="samples" value="{{ pk }}">{% endfor %}
+
+    {% card title=_("Generelle Angaben") %}
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {% form_field label=_("Library Prep Datum") name="step_date" type="date" value=step_date error=global_errors.step_date required=True %}
+            {% form_field label=_("Bearbeiter") name="initials" type="select" options=employee_options value=initials error=global_errors.initials required=True %}
+            {% form_field label=_("Laufnummer") name="run" type="select" options=run_options value=run error=global_errors.run required=True %}
+        </div>
+    {% endcard %}
+
+    <div class="space-y-3">
+        <div class="flex flex-wrap items-end gap-4">
+            <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">{% translate "Bibliotheksdaten" %}</h3>
+            <div class="w-60">
+                {% form_field label=_("Modus") name="library_mode" type="select" options=mode_options value=library_mode error=global_errors.library_mode required=True %}
+            </div>
+        </div>
+        {% table %}
+        <thead class="bg-slate-50 dark:bg-slate-900/40">
+            <tr>
+                <th rowspan="2" class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Interne ID" %}</th>
+                <th rowspan="2" class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Probe-ID" %}</th>
+                <th rowspan="2" class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Panel" %}</th>
+                <th rowspan="2" class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Start DNA (ng/µl)" %}</th>
+                <th rowspan="2" class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Index i7" %}</th>
+                <th rowspan="2" class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Index i5" %}</th>
+                <th colspan="3" class="px-3 py-2 text-center font-medium text-slate-500 dark:text-slate-400">{% translate "Final Library Prep DNA" %}</th>
+                <th colspan="3" class="px-3 py-2 text-center font-medium text-slate-500 dark:text-slate-400">{% translate "Final Library Prep RNA" %} <span class="font-normal normal-case">({% translate "nur Multimodal" %})</span></th>
+                <th rowspan="2" class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Kommentar" %}</th>
+            </tr>
+            <tr>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Quantus" %}</th>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "TapeStation" %}</th>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Fragmentlänge (bp)" %}</th>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Quantus" %}</th>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "TapeStation" %}</th>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Fragmentlänge (bp)" %}</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+            {% for row in rows %}
+            <tr>
+                <td class="px-3 py-2 align-top font-medium">{{ row.sample.internal_id }}</td>
+                <td class="px-3 py-2 align-top text-slate-700 dark:text-slate-300">{{ row.sample.hist_sample_id }}</td>
+                <td class="px-3 py-2 align-top"><div class="w-36">{% form_field name=row.names.panel type="select" options=panel_options value=row.vals.panel error=row.errors.panel %}</div></td>
+                <td class="px-3 py-2 align-top text-slate-700 dark:text-slate-300">{{ row.start_dna|default_if_none:"—" }}</td>
+                <td class="px-3 py-2 align-top"><div class="w-24">{% form_field name=row.names.i7 value=row.vals.i7 error=row.errors.i7 %}</div></td>
+                <td class="px-3 py-2 align-top"><div class="w-24">{% form_field name=row.names.i5 value=row.vals.i5 error=row.errors.i5 %}</div></td>
+                <td class="px-3 py-2 align-top"><div class="w-24">{% form_field name=row.names.dna_quantus type="number" step="any" value=row.vals.dna_quantus error=row.errors.dna_quantus %}</div></td>
+                <td class="px-3 py-2 align-top"><div class="w-24">{% form_field name=row.names.dna_tapestation type="number" step="any" value=row.vals.dna_tapestation error=row.errors.dna_tapestation %}</div></td>
+                <td class="px-3 py-2 align-top"><div class="w-24">{% form_field name=row.names.dna_fraglen type="number" value=row.vals.dna_fraglen error=row.errors.dna_fraglen %}</div></td>
+                <td class="px-3 py-2 align-top"><div class="w-24">{% form_field name=row.names.rna_quantus type="number" step="any" value=row.vals.rna_quantus error=row.errors.rna_quantus %}</div></td>
+                <td class="px-3 py-2 align-top"><div class="w-24">{% form_field name=row.names.rna_tapestation type="number" step="any" value=row.vals.rna_tapestation error=row.errors.rna_tapestation %}</div></td>
+                <td class="px-3 py-2 align-top"><div class="w-24">{% form_field name=row.names.rna_fraglen type="number" value=row.vals.rna_fraglen error=row.errors.rna_fraglen %}</div></td>
+                <td class="px-3 py-2 align-top"><div class="w-40">{% form_field name=row.names.comment value=row.vals.comment error=row.errors.comment %}</div></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        {% endtable %}
+    </div>
+
+    {% card title=_("Lauf-Spezifikationen") %}
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {% form_field label=_("Lauf-Spezifikation DNA") name="dna_run_spec" value=dna_run_spec help=_("Bei NGS Multimodal.") %}
+            {% form_field label=_("Lauf-Spezifikation RNA") name="rna_run_spec" value=rna_run_spec help=_("Bei NGS Multimodal.") %}
+            {% form_field label=_("Lauf-Spezifikation UPCR") name="upcr_spec" value=upcr_spec help=_("Bei Targeted DNA.") %}
+        </div>
+    {% endcard %}
+
+    <div class="flex items-center gap-3">
+        <button type="submit" name="action" value="save" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Erfassen" %}</button>
+        <a href="{% url 'frontend:station_library_prep' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">{% translate "Abbrechen" %}</a>
+    </div>
+</form>
+{% endblock %}

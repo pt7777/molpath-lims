@@ -405,19 +405,35 @@ class Isolation(ProcessStep):
 
 class LibraryPrep(ProcessStep):
     """Schritt 4: Library Preparation (je Nukleinsaeure)."""
+
+    class LibraryMode(models.TextChoices):
+        MULTIMODAL = "MULTIMODAL", "NGS Multimodal"
+        TARGETED_DNA = "TARGETED_DNA", "Targeted DNA"
+
     run = models.ForeignKey(
         SequencingRun, on_delete=models.PROTECT, related_name="library_preps",
         db_column="run_id",
     )
+    # Panel (Bibliotheksdaten); nullable, da Altbestand ohne Panel-Zuordnung.
+    panel = models.ForeignKey(
+        Panel, on_delete=models.PROTECT, related_name="library_preps",
+        null=True, blank=True, db_column="panel_id",
+    )
+    # Modus der Bibliotheksdaten: NGS Multimodal (DNA+RNA) vs. Targeted DNA (nur DNA).
+    library_mode = models.CharField(max_length=20, choices=LibraryMode.choices, blank=True)
     index_i7 = models.CharField(max_length=20)            # z.B. BC N7 / BC N70#
     index_i5 = models.CharField(max_length=20)            # z.B. BC S5 / BC S502
     conc_quantus = models.DecimalField(max_digits=8, decimal_places=2)
     conc_tapestation = models.DecimalField(max_digits=8, decimal_places=2)
     fragment_length_bp = models.PositiveIntegerField()
-    dna_volume_ul = models.DecimalField(max_digits=8, decimal_places=2)
-    h2o_volume_ul = models.DecimalField(max_digits=8, decimal_places=2)
-    input_ng = models.DecimalField(max_digits=8, decimal_places=2)
+    # Volumen/Input entstehen erst im Input-Rechner (Bereich 2) -> nullable, blank=False
+    # belaesst sie im Einzelformular (LibraryPrepForm) weiterhin als Pflichtfelder.
+    dna_volume_ul = models.DecimalField(max_digits=8, decimal_places=2, null=True)
+    h2o_volume_ul = models.DecimalField(max_digits=8, decimal_places=2, null=True)
+    input_ng = models.DecimalField(max_digits=8, decimal_places=2, null=True)
     upcr_spec = models.CharField(max_length=50, blank=True)
+    # Lauf-Spezifikation je NAT (Multimodal: DNA-/RNA-Spez.); UPCR nutzt upcr_spec.
+    run_spec = models.CharField(max_length=100, blank=True)
     gender_check_date = models.DateField(null=True, blank=True)
     gender_check_initials = models.ForeignKey(
         Employee, on_delete=models.PROTECT, null=True, blank=True,
