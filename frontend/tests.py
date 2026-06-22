@@ -495,6 +495,101 @@ class WorkflowIsolationTests(TestCase):
         self.assertEqual(UsesReagent.objects.count(), 0)
 
 
+class WorkflowIsolationBatchTests(TestCase):
+    """Sammelerfassung der Isolierung: mehrere Proben gleichzeitig verarbeiten."""
+
+    def setUp(self):
+        self.emp = Employee.objects.create(initials="CD", last_name="Demo", first_name="Carla")
+        self.diag = Diagnosis.objects.get(diagnosis_name="NSCLC")
+        self.pat = Patient.objects.create(
+            patient_id="PB1", last_name="Normalverbraucher", first_name="Otto", birth_date=date(1975, 5, 5))
+
+        def _due(internal_id):
+            s = Sample.objects.create(
+                hist_sample_id="H-" + internal_id, internal_id=internal_id,
+                entry_date=date(2026, 6, 1), material_type="FFPE",
+                tumor_content=Decimal("30"), patient=self.pat, diagnosis=self.diag)
+            Sectioning.objects.create(
+                sample=s, step_date=date(2026, 6, 2), initials=self.emp, section_count=4)
+            return s
+
+        self.a = _due("NGS-BAT-A")
+        self.b = _due("NGS-BAT-B")
+        # Ohne Schnitte -> nicht fällig für die Isolierung.
+        self.fresh = Sample.objects.create(
+            hist_sample_id="H-FRESH2", internal_id="NGS-FRESH2",
+            entry_date=date(2026, 6, 1), material_type="FFPE",
+            tumor_content=Decimal("30"), patient=self.pat, diagnosis=self.diag)
+
+    def test_worklist_is_multiselect_form(self):
+        response = self.client.get(reverse("frontend:station_isolation"))
+        self.assertContains(response, reverse("frontend:isolation_batch"))
+        self.assertContains(response, 'name="samples"')
+
+    def test_batch_display_lists_selected_samples(self):
+        response = self.client.post(
+            reverse("frontend:isolation_batch"), {"samples": [self.a.pk, self.b.pk]})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "NGS-BAT-A")
+        self.assertContains(response, "NGS-BAT-B")
+        self.assertContains(response, 'name="nat_%s"' % self.a.pk)
+        self.assertContains(response, 'name="conc_%s"' % self.b.pk)
+
+    def test_empty_selection_redirects(self):
+        response = self.client.post(reverse("frontend:isolation_batch"), {"samples": []})
+        self.assertRedirects(response, reverse("frontend:station_isolation"))
+
+    def test_batch_save_creates_steps_for_all_selected(self):
+        response = self.client.post(
+            reverse("frontend:isolation_batch"),
+            {"action": "save", "samples": [self.a.pk, self.b.pk],
+             "step_date": "2026-06-04", "initials": self.emp.pk,
+             "negative_control_ltb": "1",
+             "nat_%s" % self.a.pk: "DNA", "conc_%s" % self.a.pk: "10.00",
+             "nat_%s" % self.b.pk: "RNA", "conc_%s" % self.b.pk: "5.50"})
+        self.assertRedirects(
+            response,
+            "%s?ids=%s,%s" % (reverse("frontend:isolation_batch_done"), self.a.pk, self.b.pk))
+        a_iso = self.a.process_steps.get(step_type=ProcessStep.StepType.ISOLATION)
+        b_iso = self.b.process_steps.get(step_type=ProcessStep.StepType.ISOLATION)
+        self.assertEqual(a_iso.nucleic_acid_type, "DNA")
+        self.assertEqual(a_iso.isolation.concentration, Decimal("10.00"))
+        self.assertTrue(a_iso.isolation.negative_control_ltb)   # global gesetzt
+        self.assertEqual(b_iso.nucleic_acid_type, "RNA")
+        self.assertEqual(b_iso.isolation.concentration, Decimal("5.50"))
+
+    def test_batch_save_is_atomic_on_error(self):
+        # Probe B ohne Konzentration -> nichts wird angelegt (gemeinsame Transaktion).
+        response = self.client.post(
+            reverse("frontend:isolation_batch"),
+            {"action": "save", "samples": [self.a.pk, self.b.pk],
+             "step_date": "2026-06-04", "initials": self.emp.pk,
+             "nat_%s" % self.a.pk: "DNA", "conc_%s" % self.a.pk: "10.00",
+             "nat_%s" % self.b.pk: "RNA", "conc_%s" % self.b.pk: ""})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            ProcessStep.objects.filter(step_type=ProcessStep.StepType.ISOLATION).exists())
+
+    def test_batch_ignores_non_due_samples(self):
+        # fresh (ohne Schnitte) wird herausgefiltert.
+        response = self.client.post(
+            reverse("frontend:isolation_batch"), {"samples": [self.a.pk, self.fresh.pk]})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "NGS-BAT-A")
+        self.assertNotContains(response, "NGS-FRESH2")
+
+    def test_overview_lists_recorded_samples(self):
+        Isolation.objects.create(
+            sample=self.a, step_date=date(2026, 6, 4), initials=self.emp,
+            nucleic_acid_type=ProcessStep.NucleicAcid.DNA,
+            concentration=Decimal("10.00"), negative_control_ltb=True)
+        response = self.client.get(
+            reverse("frontend:isolation_batch_done") + "?ids=%s" % self.a.pk)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "NGS-BAT-A")
+        self.assertContains(response, "10,00")   # deutsche Dezimaldarstellung (Komma)
+
+
 class WorkflowLibraryPrepTests(TestCase):
     def setUp(self):
         self.emp = Employee.objects.create(initials="AB", last_name="Beispiel", first_name="Anna")

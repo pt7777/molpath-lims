@@ -1,0 +1,61 @@
+{% extends "frontend/base.html" %}
+{% load i18n ui %}
+
+{% block content %}
+<div class="mb-6">
+    <a href="{% url 'frontend:station_isolation' %}" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← {% translate "Station Isolierung" %}</a>
+    <h2 class="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">{% translate "Isolierung – Sammelerfassung" %}</h2>
+    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{% translate "Mehrere Proben gemeinsam isolieren." %}</p>
+</div>
+
+<form method="post" action="{% url 'frontend:isolation_batch' %}" class="space-y-6">
+    {% csrf_token %}
+    {# Markierte Proben über versteckte Felder weitertragen (No-JS-Roundtrip). #}
+    {% for pk in sample_pks %}<input type="hidden" name="samples" value="{{ pk }}">{% endfor %}
+
+    {% card title=_("Generelle Angaben") %}
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {% form_field label=_("Isolierungsdatum") name="step_date" type="date" value=step_date error=global_errors.step_date required=True %}
+            {% form_field label=_("Bearbeiter") name="initials" type="select" options=employee_options value=initials error=global_errors.initials required=True %}
+            <div class="sm:col-span-3">
+                {% form_field label=_("Negativkontrolle (LTB) in Ordnung") name="negative_control_ltb" type="checkbox" value=ltb %}
+            </div>
+        </div>
+    {% endcard %}
+
+    <div>
+        <h3 class="mb-2 text-sm font-semibold text-slate-900 dark:text-slate-100">{% translate "Proben" %}</h3>
+        {% table %}
+        <thead class="bg-slate-50 dark:bg-slate-900/40">
+            <tr>
+                <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Interne ID" %}</th>
+                <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Probe-ID" %}</th>
+                <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Block" %}</th>
+                <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Nukleinsäure" %}</th>
+                <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Konzentration (ng/µl)" %}</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+            {% for row in rows %}
+            <tr>
+                <td class="px-4 py-3 align-top font-medium">{{ row.sample.internal_id }}</td>
+                <td class="px-4 py-3 align-top text-slate-700 dark:text-slate-300">{{ row.sample.hist_sample_id }}</td>
+                <td class="px-4 py-3 align-top text-slate-700 dark:text-slate-300">{{ row.sample.block|default:"—" }}</td>
+                <td class="px-4 py-3 align-top">
+                    {% form_field name=row.nat_name type="select" options=nat_options value=row.nat error=row.nat_error required=True %}
+                </td>
+                <td class="px-4 py-3 align-top">
+                    {% form_field name=row.conc_name type="number" step="any" value=row.conc error=row.conc_error required=True %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        {% endtable %}
+    </div>
+
+    <div class="flex items-center gap-3">
+        <button type="submit" name="action" value="save" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Erfassen" %}</button>
+        <a href="{% url 'frontend:station_isolation' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">{% translate "Abbrechen" %}</a>
+    </div>
+</form>
+{% endblock %}

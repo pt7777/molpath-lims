@@ -975,3 +975,39 @@ msgstr "e.g. goods receipt, inventory correction"
 
 msgid "Noch keine Bestandsbewegungen erfasst."
 msgstr "No stock movements recorded yet."
+
+msgid "Mehrere Proben auswählen und gemeinsam erfassen."
+msgstr "Select several samples and record them together."
+
+msgid "Auswahl"
+msgstr "Selection"
+
+msgid "Isolierung – Sammelerfassung"
+msgstr "Isolation – batch entry"
+
+msgid "Mehrere Proben gemeinsam isolieren."
+msgstr "Isolate several samples together."
+
+msgid "Generelle Angaben"
+msgstr "General information"
+
+msgid "Isolierungsdatum"
+msgstr "Isolation date"
+
+msgid "Isolierung – Übersicht"
+msgstr "Isolation – overview"
+
+msgid "Erfasste Proben dieser Sammelerfassung."
+msgstr "Samples recorded in this batch."
+
+msgid "Zurück zur Station"
+msgstr "Back to station"
+
+msgid "Bitte mindestens eine fällige Probe auswählen."
+msgstr "Please select at least one due sample."
+
+msgid "Isolierung für %(count)s Probe(n) erfasst."
+msgstr "Isolation recorded for %(count)s sample(s)."
+
+msgid "Bitte die markierten Felder prüfen."
+msgstr "Please check the highlighted fields."

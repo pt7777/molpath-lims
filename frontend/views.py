@@ -507,6 +507,118 @@ def isolation_create(request, pk):
     return render(request, "frontend/isolation_form.html", context)
 
 
+def isolation_batch(request):
+    """Sammelerfassung der Isolierung für mehrere Proben gleichzeitig (No-JS).
+
+    Zwei Phasen über denselben Endpoint:
+    1. Die Arbeitsliste postet die markierten Proben -> Formular wird angezeigt
+       (Isolierungsdatum vorbelegt, leere Probenzeilen).
+    2. Das Formular postet mit `action=save` -> alle Proben werden gemeinsam in
+       einer Transaktion erfasst; danach Weiterleitung auf die Übersicht.
+
+    Generelle Angaben (Datum, Bearbeiter, Negativkontrolle) gelten global für
+    alle markierten Proben; Nukleinsäure und Konzentration werden je Probe erfasst.
+    Nur fällige Proben (Schnitte erfasst, Isolierung noch nicht) werden zugelassen.
+    """
+    if request.method != "POST":
+        return redirect("frontend:station_isolation")
+
+    pks = request.POST.getlist("samples")
+    samples = list(
+        _samples_due_for_isolation()
+        .select_related("patient", "diagnosis")
+        .filter(pk__in=pks)
+        .order_by("entry_date", "internal_id")
+    )
+    if not samples:
+        messages.info(request, _("Bitte mindestens eine fällige Probe auswählen."))
+        return redirect("frontend:station_isolation")
+
+    saving = request.POST.get("action") == "save"
+    step_date = (request.POST.get("step_date") or "").strip() if saving else timezone.localdate().isoformat()
+    initials = (request.POST.get("initials") or "").strip()
+    ltb = bool(request.POST.get("negative_control_ltb"))
+
+    rows, to_save, has_error = [], [], False
+    global_errors = {"step_date": "", "initials": ""}
+    for sample in samples:
+        nat = (request.POST.get(f"nat_{sample.pk}") or "").strip() if saving else ""
+        conc = (request.POST.get(f"conc_{sample.pk}") or "").strip() if saving else ""
+        row = {
+            "sample": sample,
+            "nat_name": f"nat_{sample.pk}", "conc_name": f"conc_{sample.pk}",
+            "nat": nat, "conc": conc, "nat_error": "", "conc_error": "",
+        }
+        if saving:
+            form = IsolationForm({
+                "step_date": step_date, "initials": initials,
+                "nucleic_acid_type": nat, "concentration": conc,
+                "negative_control_ltb": ltb, "remark": "",
+            })
+            if form.is_valid():
+                to_save.append((form, sample))
+            else:
+                has_error = True
+                row["nat_error"] = form.errors.get("nucleic_acid_type", [""])[0]
+                row["conc_error"] = form.errors.get("concentration", [""])[0]
+                # Globale Felder sind für alle Zeilen identisch -> Fehler einmal übernehmen.
+                for key in global_errors:
+                    global_errors[key] = global_errors[key] or form.errors.get(key, [""])[0]
+        rows.append(row)
+
+    if saving and not has_error:
+        with transaction.atomic():
+            for form, sample in to_save:
+                step = form.save(commit=False)
+                step.sample = sample
+                step.save()
+        messages.success(
+            request, _("Isolierung für %(count)s Probe(n) erfasst.") % {"count": len(to_save)})
+        ids = ",".join(str(sample.pk) for sample in samples)
+        return HttpResponseRedirect(f"{reverse('frontend:isolation_batch_done')}?ids={ids}")
+    if saving:
+        messages.error(request, _("Bitte die markierten Felder prüfen."))
+
+    context = {
+        "page_title": _("Isolierung – Sammelerfassung"),
+        "active_section": "workflow",
+        "rows": rows,
+        "sample_pks": [sample.pk for sample in samples],
+        "step_date": step_date,
+        "initials": initials,
+        "ltb": ltb,
+        "global_errors": global_errors,
+        "employee_options": _employee_options(),
+        "nat_options": _nat_options(),
+    }
+    return render(request, "frontend/isolation_batch.html", context)
+
+
+def isolation_batch_done(request):
+    """Übersicht der gerade gemeinsam erfassten Isolierungen (Proben via ?ids=)."""
+    ids = [int(x) for x in request.GET.get("ids", "").split(",") if x.strip().isdigit()]
+    steps = (
+        ProcessStep.objects
+        .filter(sample_id__in=ids, step_type=ProcessStep.StepType.ISOLATION)
+        .select_related("sample", "sample__patient", "initials", "isolation")
+        .order_by("sample__entry_date", "sample__internal_id", "nucleic_acid_type")
+    )
+    rows = [{
+        "sample": step.sample,
+        "nat": step.nucleic_acid_type,
+        "concentration": step.detail.concentration if step.detail else None,
+        "ltb": step.detail.negative_control_ltb if step.detail else None,
+        "date": step.step_date,
+        "initials": step.initials,
+    } for step in steps]
+    context = {
+        "page_title": _("Isolierung – Übersicht"),
+        "active_section": "workflow",
+        "rows": rows,
+    }
+    return render(request, "frontend/isolation_batch_done.html", context)
+
+
 def _samples_due_for_library_prep():
     """Proben für die Bibliotheksvorbereitung: Isolierung erfasst, Bibliik noch nicht."""
     St = ProcessStep.StepType
