@@ -175,7 +175,7 @@ msgstr "Diagnosis"
 msgid "Eingangsdatum"
 msgstr "Entry date"
 
-msgid "Tumorgehalt (%)"
+msgid "Tumoranteil (%)"
 msgstr "Tumor content (%)"
 
 msgid "Bei Liquid Biopsy leer lassen."
@@ -244,10 +244,10 @@ msgstr "Diagnosis %(name)s has been deleted."
 msgid "Diagnose %(name)s kann nicht gelöscht werden, da sie von Proben verwendet wird."
 msgstr "Diagnosis %(name)s cannot be deleted because it is used by samples."
 
-msgid "Tumorgehalt ist außer bei Liquid Biopsy erforderlich."
+msgid "Tumoranteil ist außer bei Liquid Biopsy erforderlich."
 msgstr "Tumor content is required except for liquid biopsy."
 
-msgid "Tumorgehalt muss zwischen 0 und 100 liegen."
+msgid "Tumoranteil muss zwischen 0 und 100 liegen."
 msgstr "Tumor content must be between 0 and 100."
 
 msgid "Probenübersicht"

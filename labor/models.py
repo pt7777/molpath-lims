@@ -253,7 +253,7 @@ class Sample(models.Model):
     is_repeat = models.BooleanField(default=False)              # Wiederholer (wdh)
     block = models.CharField(max_length=10, blank=True)
     tumor_content = models.DecimalField(
-        max_digits=5, decimal_places=2, null=True, blank=True,  # LB: kein Tumorgehalt
+        max_digits=5, decimal_places=2, null=True, blank=True,  # LB: kein Tumoranteil
     )
     remark = models.CharField(max_length=255, blank=True)
     patient = models.ForeignKey(

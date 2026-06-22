@@ -5,7 +5,7 @@
   Name+Geburtsdatum wiederverwendet bzw. neu angelegt (ID automatisch).
 * Material und Diagnose sind echte Auswahl-Dropdowns (<select>). Neue Diagnosen
   werden im Verwaltungsbereich des Probeneingangs angelegt/gelöscht.
-* Die fachliche Regel „Tumorgehalt ist Pflicht, außer bei Liquid Biopsy"
+* Die fachliche Regel „Tumoranteil ist Pflicht, außer bei Liquid Biopsy"
   spiegelt den CheckConstraint `chk_sample_tumor_content` des Modells.
 """
 import uuid
@@ -38,7 +38,7 @@ class SampleForm(forms.ModelForm):
     def clean_tumor_content(self):
         value = self.cleaned_data.get("tumor_content")
         if value is not None and not (0 <= value <= 100):
-            raise forms.ValidationError(_("Tumorgehalt muss zwischen 0 und 100 liegen."))
+            raise forms.ValidationError(_("Tumoranteil muss zwischen 0 und 100 liegen."))
         return value
 
     def clean(self):
@@ -49,7 +49,7 @@ class SampleForm(forms.ModelForm):
                 and cleaned.get("tumor_content") is None):
             self.add_error(
                 "tumor_content",
-                _("Tumorgehalt ist außer bei Liquid Biopsy erforderlich."),
+                _("Tumoranteil ist außer bei Liquid Biopsy erforderlich."),
             )
         return cleaned
 

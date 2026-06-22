@@ -39,7 +39,7 @@
                 <dd class="text-sm text-slate-800 dark:text-slate-100">{{ sample.entry_date|date:"d.m.Y" }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{% translate "Tumorgehalt (%)" %}</dt>
+                <dt class="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{% translate "Tumoranteil (%)" %}</dt>
                 <dd class="text-sm text-slate-800 dark:text-slate-100">{% if sample.tumor_content is None %}—{% else %}{{ sample.tumor_content }} %{% endif %}</dd>
             </div>
             <div>
