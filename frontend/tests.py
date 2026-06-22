@@ -1182,6 +1182,155 @@ class WorkflowSequencingTests(TestCase):
         self.assertEqual(UsesReagent.objects.count(), 0)
 
 
+class WorkflowSequencingBatchTests(TestCase):
+    """Sammelerfassung der Sequenzierbeladung: alle fälligen Proben gemeinsam."""
+
+    def setUp(self):
+        self.emp = Employee.objects.create(initials="SB", last_name="Blindtext", first_name="Sara")
+        self.diag = Diagnosis.objects.get(diagnosis_name="NSCLC")
+        self.pat = Patient.objects.create(
+            patient_id="PSB", last_name="Demo", first_name="Otto", birth_date=date(1975, 3, 3))
+        device = Device.objects.create(inventory_number="DEVS", device_name="NovaSeq")
+        self.run = SequencingRun.objects.create(
+            run_id="RUNS", run_date=date(2026, 6, 1), device=device)
+
+        def _due(internal_id, with_library_prep=True):
+            s = Sample.objects.create(
+                hist_sample_id="H-" + internal_id, internal_id=internal_id,
+                entry_date=date(2026, 6, 1), material_type="FFPE",
+                tumor_content=Decimal("40"), patient=self.pat, diagnosis=self.diag)
+            Sectioning.objects.create(
+                sample=s, step_date=date(2026, 6, 2), initials=self.emp, section_count=4)
+            Isolation.objects.create(
+                sample=s, step_date=date(2026, 6, 3), initials=self.emp,
+                nucleic_acid_type=ProcessStep.NucleicAcid.DNA,
+                concentration=Decimal("12.00"), negative_control_ltb=True)
+            if with_library_prep:
+                LibraryPrep.objects.create(
+                    sample=s, step_date=date(2026, 6, 4), initials=self.emp,
+                    nucleic_acid_type=ProcessStep.NucleicAcid.DNA, run=self.run,
+                    index_i7="BC N701", index_i5="BC S502",
+                    conc_quantus=Decimal("12.30"), conc_tapestation=Decimal("11.80"),
+                    fragment_length_bp=320)
+            return s
+
+        self.a = _due("NGS-SQB-A")
+        self.b = _due("NGS-SQB-B")
+        # Nur bis Isolierung -> nicht fällig (Bibliothek fehlt).
+        self.needs_lp = _due("NGS-SQB-NOLP", with_library_prep=False)
+
+    def _row(self, sample, **fields):
+        return {"%s_%s" % (key, sample.pk): value for key, value in fields.items()}
+
+    def _valid_row(self, sample, reads="4000000"):
+        return self._row(
+            sample, measured_conc_qubit="10.00", dilution_factor="2.00",
+            estimated_library_size_bp="340", molarity_nm="4.00", final_4nm="4.00",
+            library_ul="10.00", reads=reads)
+
+    def test_station_loads_all_due_samples(self):
+        response = self.client.get(reverse("frontend:station_sequencing"))
+        self.assertContains(response, reverse("frontend:sequencing_batch"))
+        self.assertContains(response, 'name="samples"')
+        self.assertContains(response, "NGS-SQB-A")
+        self.assertContains(response, "RUNS")               # Lauf aus Library-Prep
+        self.assertNotContains(response, "NGS-SQB-NOLP")    # nicht fällig
+
+    def test_batch_display_lists_samples(self):
+        response = self.client.post(
+            reverse("frontend:sequencing_batch"), {"samples": [self.a.pk, self.b.pk]})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "NGS-SQB-A")
+        self.assertContains(response, 'name="measured_conc_qubit_%s"' % self.a.pk)
+        self.assertContains(response, 'name="reads_%s"' % self.b.pk)
+
+    def test_empty_selection_redirects(self):
+        response = self.client.post(reverse("frontend:sequencing_batch"), {"samples": []})
+        self.assertRedirects(response, reverse("frontend:station_sequencing"))
+
+    def test_calculator_computes_sample_conc_and_reads_sum(self):
+        data = {"action": "calc", "samples": [self.a.pk, self.b.pk]}
+        data.update(self._valid_row(self.a, reads="4000000"))
+        data.update(self._valid_row(self.b, reads="6000000"))
+        response = self.client.post(reverse("frontend:sequencing_batch"), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "20.00")       # sample conc. = 10 × 2
+        self.assertContains(response, "10000000")    # Summe aller Reads
+        self.assertFalse(
+            ProcessStep.objects.filter(
+                step_type=ProcessStep.StepType.SEQUENCING_LOADING).exists())
+
+    def test_save_creates_one_step_per_sample(self):
+        data = {"action": "save", "samples": [self.a.pk, self.b.pk],
+                "step_date": "2026-06-12", "initials": self.emp.pk,
+                "ffpe_bp": "200", "ccfna_bp": "150"}
+        data.update(self._valid_row(self.a))
+        data.update(self._valid_row(self.b))
+        response = self.client.post(reverse("frontend:sequencing_batch"), data)
+        self.assertRedirects(
+            response, "%s?ids=%s,%s" % (
+                reverse("frontend:sequencing_batch_done"), self.a.pk, self.b.pk))
+        step = self.a.process_steps.get(step_type=ProcessStep.StepType.SEQUENCING_LOADING)
+        self.assertEqual(step.nucleic_acid_type, ProcessStep.NucleicAcid.NONE)
+        sl = step.sequencingloading
+        self.assertEqual(sl.sample_conc, Decimal("20.00"))    # berechnet
+        self.assertEqual(sl.ffpe_bp, 200)
+        self.assertEqual(sl.ccfna_bp, 150)
+        self.assertEqual(sl.reads, 4000000)
+
+    def test_saved_sample_is_completed(self):
+        data = {"action": "save", "samples": [self.a.pk],
+                "step_date": "2026-06-12", "initials": self.emp.pk}
+        data.update(self._valid_row(self.a))
+        self.client.post(reverse("frontend:sequencing_batch"), data)
+        detail = self.client.get(reverse("frontend:sample_detail", args=[self.a.pk]))
+        self.assertContains(detail, "Abgeschlossen")
+
+    def test_batch_save_is_atomic_on_error(self):
+        # Probe b ohne Reads -> gesamte Sammelerfassung schlägt fehl.
+        data = {"action": "save", "samples": [self.a.pk, self.b.pk],
+                "step_date": "2026-06-12", "initials": self.emp.pk}
+        data.update(self._valid_row(self.a))
+        data.update(self._valid_row(self.b, reads=""))
+        response = self.client.post(reverse("frontend:sequencing_batch"), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            ProcessStep.objects.filter(
+                step_type=ProcessStep.StepType.SEQUENCING_LOADING).exists())
+
+    def test_missing_initials_is_rejected(self):
+        data = {"action": "save", "samples": [self.a.pk],
+                "step_date": "2026-06-12", "initials": ""}
+        data.update(self._valid_row(self.a))
+        response = self.client.post(reverse("frontend:sequencing_batch"), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            ProcessStep.objects.filter(
+                step_type=ProcessStep.StepType.SEQUENCING_LOADING).exists())
+
+    def test_batch_ignores_non_due_samples(self):
+        response = self.client.post(
+            reverse("frontend:sequencing_batch"), {"samples": [self.a.pk, self.needs_lp.pk]})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "NGS-SQB-A")
+        self.assertNotContains(response, "NGS-SQB-NOLP")
+
+    def test_overview_lists_recorded_samples(self):
+        SequencingLoading.objects.create(
+            sample=self.a, step_date=date(2026, 6, 12), initials=self.emp,
+            nucleic_acid_type=ProcessStep.NucleicAcid.NONE,
+            measured_conc_qubit=Decimal("10.00"), dilution_factor=Decimal("2.00"),
+            sample_conc=Decimal("20.00"), estimated_library_size_bp=340,
+            molarity_nm=Decimal("4.00"), final_4nm=Decimal("4.00"),
+            library_ul=Decimal("10.00"), reads=4000000)
+        response = self.client.get(
+            reverse("frontend:sequencing_batch_done") + "?ids=%s" % self.a.pk)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "NGS-SQB-A")
+        self.assertContains(response, "20,00")       # sample conc. (deutsch lokalisiert)
+        self.assertContains(response, "4000000")     # Reads
+
+
 class InventoryTests(TestCase):
     def setUp(self):
         Reagent.objects.create(

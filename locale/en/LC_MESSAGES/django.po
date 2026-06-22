@@ -1116,3 +1116,42 @@ msgstr "A dilution has been suggested for some samples; please review and adjust
 
 msgid "Voreinstellungen: Targeted DNA 50 ng / 16,5 µl · NGS Multimodal 100 ng / 11,8 µl. Bei zu hoher Konzentration wird eine Verdünnung vorgeschlagen."
 msgstr "Presets: Targeted DNA 50 ng / 16.5 µl · NGS Multimodal 100 ng / 11.8 µl. A dilution is suggested if the concentration is too high."
+
+msgid "Alle fälligen Proben werden gemeinsam geladen."
+msgstr "All due samples are loaded together."
+
+msgid "Sammelerfassung starten"
+msgstr "Start batch entry"
+
+msgid "Sequenzierbeladung – Sammelerfassung"
+msgstr "Sequencing loading – batch entry"
+
+msgid "Sequenzierbeladung – Übersicht"
+msgstr "Sequencing loading – overview"
+
+msgid "Alle fälligen Proben gemeinsam beladen."
+msgstr "Load all due samples together."
+
+msgid "Aus dem Library-Prep-Schritt der Probe."
+msgstr "From the sample's library prep step."
+
+msgid "Beladung"
+msgstr "Loading"
+
+msgid "sample conc. (ng/µl)"
+msgstr "sample conc. (ng/µl)"
+
+msgid "Library-Größe (bp)"
+msgstr "Library size (bp)"
+
+msgid "Final 4 nM"
+msgstr "Final 4 nM"
+
+msgid "Library µl"
+msgstr "Library µl"
+
+msgid "Summe aller Reads"
+msgstr "Total reads"
+
+msgid "Sequenzierbeladung für %(count)s Probe(n) erfasst."
+msgstr "Sequencing loading recorded for %(count)s sample(s)."

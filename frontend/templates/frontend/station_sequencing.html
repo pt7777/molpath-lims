@@ -6,9 +6,47 @@
     <a href="{% url 'frontend:workflow' %}" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← {% translate "Laborworkflow" %}</a>
     <div class="mt-2">
         <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{% translate "Station Sequenzierbeladung" %}</h2>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{% translate "Proben, die zur Sequenzierbeladung anstehen." %}</p>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{% translate "Proben, die zur Sequenzierbeladung anstehen." %} {% translate "Alle fälligen Proben werden gemeinsam geladen." %}</p>
     </div>
 </div>
 
-{% include "frontend/partials/_station_worklist.html" with samples=samples record_url_name="frontend:sequencing_create" %}
+{% if rows %}
+<form method="post" action="{% url 'frontend:sequencing_batch' %}" class="space-y-4">
+    {% csrf_token %}
+    {% for pk in sample_pks %}<input type="hidden" name="samples" value="{{ pk }}">{% endfor %}
+    {% table %}
+    <thead class="bg-slate-50 dark:bg-slate-900/40">
+        <tr>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Interne ID" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Probe-ID" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Patient" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Material" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Lauf" %}</th>
+            <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Eingang" %}</th>
+        </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+        {% for row in rows %}
+        <tr>
+            <td class="px-4 py-3 font-medium">
+                <a href="{% url 'frontend:sample_detail' row.sample.pk %}" class="text-brand hover:underline dark:text-sky-400">{{ row.sample.internal_id }}</a>
+            </td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.sample.hist_sample_id }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.sample.patient }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.sample.get_material_type_display }}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{% if row.run %}{{ row.run.run_id }}{% else %}—{% endif %}</td>
+            <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ row.sample.entry_date|date:"d.m.Y" }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+    {% endtable %}
+    <div class="flex justify-end">
+        <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Sammelerfassung starten" %}</button>
+    </div>
+</form>
+{% else %}
+<div class="rounded-xl border border-dashed border-slate-200 py-12 text-center dark:border-slate-700">
+    <p class="text-sm text-slate-400 dark:text-slate-500">{% translate "Keine fälligen Proben." %}</p>
+</div>
+{% endif %}
 {% endblock %}

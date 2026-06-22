@@ -1,0 +1,84 @@
+{% extends "frontend/base.html" %}
+{% load i18n ui %}
+
+{% block content %}
+<div class="mb-6">
+    <a href="{% url 'frontend:station_sequencing' %}" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← {% translate "Station Sequenzierbeladung" %}</a>
+    <h2 class="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">{% translate "Sequenzierbeladung – Sammelerfassung" %}</h2>
+    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{% translate "Alle fälligen Proben gemeinsam beladen." %}</p>
+</div>
+
+<form method="post" action="{% url 'frontend:sequencing_batch' %}" class="space-y-6">
+    {% csrf_token %}
+    {% for pk in sample_pks %}<input type="hidden" name="samples" value="{{ pk }}">{% endfor %}
+
+    {% card title=_("Generelle Angaben") %}
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {% form_field label=_("Datum") name="step_date" type="date" value=step_date error=global_errors.step_date required=True %}
+            {% form_field label=_("Bearbeiter") name="initials" type="select" options=employee_options value=initials error=global_errors.initials required=True %}
+            <div>
+                <span class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">{% translate "Lauf" %}</span>
+                <p class="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700 dark:bg-slate-900/40 dark:text-slate-300">{{ run_label }}</p>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{% translate "Aus dem Library-Prep-Schritt der Probe." %}</p>
+            </div>
+        </div>
+    {% endcard %}
+
+    <div class="space-y-3">
+        <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">{% translate "Beladung" %}</h3>
+        {% table %}
+        <thead class="bg-slate-50 dark:bg-slate-900/40">
+            <tr>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Tumoranteil (%)" %}</th>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Interne ID" %}</th>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Probe-ID" %}</th>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Qubit-Konz. (ng/µl)" %}</th>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Verdünnungsfaktor" %}</th>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "sample conc. (ng/µl)" %}</th>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Library-Größe (bp)" %}</th>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Molarität (nM)" %}</th>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Final 4 nM" %}</th>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Library µl" %}</th>
+                <th class="px-3 py-2 font-medium text-slate-500 dark:text-slate-400">{% translate "Reads" %}</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+            {% for row in rows %}
+            <tr>
+                <td class="px-3 py-2 align-top text-slate-700 dark:text-slate-300">{{ row.sample.tumor_content|default_if_none:"—" }}</td>
+                <td class="px-3 py-2 align-top font-medium">{{ row.sample.internal_id }}</td>
+                <td class="px-3 py-2 align-top text-slate-700 dark:text-slate-300">{{ row.sample.hist_sample_id }}</td>
+                <td class="px-3 py-2 align-top"><div class="w-24">{% form_field name=row.names.measured_conc_qubit type="number" step="any" value=row.vals.measured_conc_qubit error=row.errors.measured_conc_qubit %}</div></td>
+                <td class="px-3 py-2 align-top"><div class="w-24">{% form_field name=row.names.dilution_factor type="number" step="any" value=row.vals.dilution_factor error=row.errors.dilution_factor %}</div></td>
+                <td class="px-3 py-2 align-top text-slate-700 dark:text-slate-300">{{ row.sample_conc|default:"—" }}</td>
+                <td class="px-3 py-2 align-top"><div class="w-24">{% form_field name=row.names.estimated_library_size_bp type="number" value=row.vals.estimated_library_size_bp error=row.errors.estimated_library_size_bp %}</div></td>
+                <td class="px-3 py-2 align-top"><div class="w-24">{% form_field name=row.names.molarity_nm type="number" step="any" value=row.vals.molarity_nm error=row.errors.molarity_nm %}</div></td>
+                <td class="px-3 py-2 align-top"><div class="w-24">{% form_field name=row.names.final_4nm type="number" step="any" value=row.vals.final_4nm error=row.errors.final_4nm %}</div></td>
+                <td class="px-3 py-2 align-top"><div class="w-24">{% form_field name=row.names.library_ul type="number" step="any" value=row.vals.library_ul error=row.errors.library_ul %}</div></td>
+                <td class="px-3 py-2 align-top"><div class="w-28">{% form_field name=row.names.reads type="number" value=row.vals.reads error=row.errors.reads %}</div></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        {% endtable %}
+    </div>
+
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="space-y-3">
+            <button type="submit" name="action" value="calc" formnovalidate class="rounded-lg border border-brand bg-white px-4 py-2 text-sm font-medium text-brand hover:bg-brand/5 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">{% translate "Berechnen" %}</button>
+            <div class="flex flex-wrap gap-4">
+                <div class="w-40">{% form_field label=_("FFPE (bp)") name="ffpe_bp" type="number" value=ffpe_bp %}</div>
+                <div class="w-40">{% form_field label=_("ccfNA (bp)") name="ccfna_bp" type="number" value=ccfna_bp %}</div>
+            </div>
+        </div>
+        <div class="text-right">
+            <span class="block text-sm font-medium text-slate-500 dark:text-slate-400">{% translate "Summe aller Reads" %}</span>
+            <span class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ reads_total }}</span>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+        <button type="submit" name="action" value="save" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">{% translate "Erfassen" %}</button>
+        <a href="{% url 'frontend:station_sequencing' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">{% translate "Abbrechen" %}</a>
+    </div>
+</form>
+{% endblock %}

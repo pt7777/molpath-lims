@@ -1111,17 +1111,57 @@ def _samples_due_for_sequencing():
     )
 
 
+# Per-Probe-Eingabefelder der Sequenzier-Sammelerfassung. `sample_conc` wird aus
+# Qubit-Konz. × Verdünnungsfaktor berechnet (nicht erfasst); `ffpe_bp`/`ccfna_bp`
+# gelten global (unter der Tabelle).
+_SEQ_INPUT_FIELDS = ("measured_conc_qubit", "dilution_factor",
+                     "estimated_library_size_bp", "molarity_nm", "final_4nm",
+                     "library_ul", "reads")
+
+
+def _library_prep_run(samples):
+    """Map sample_pk -> Lauf (SequencingRun) aus dem ersten Library-Prep-Schritt."""
+    steps = (
+        ProcessStep.objects
+        .filter(sample__in=samples, step_type=ProcessStep.StepType.LIBRARY_PREP)
+        .select_related("libraryprep", "libraryprep__run")
+        .order_by("sample_id", "pk")
+    )
+    runs = {}
+    for step in steps:
+        detail = step.detail
+        if detail and step.sample_id not in runs:
+            runs[step.sample_id] = detail.run
+    return runs
+
+
+def _seq_sample_conc(measured, dilution):
+    """sample conc. [ng/µl] = gemessene Qubit-Konz. × Verdünnungsfaktor (oder None)."""
+    if measured is None or dilution is None:
+        return None
+    return (measured * dilution).quantize(Decimal("0.01"))
+
+
 def station_sequencing(request):
-    """Arbeitsliste der Station Sequenzierbeladung (älteste zuerst)."""
-    samples = (
+    """Arbeitsliste der Station Sequenzierbeladung (älteste zuerst).
+
+    Anders als die übrigen Stationen ohne manuelle Auswahl: alle fälligen Proben
+    (Bibliothek erfasst, Beladung noch nicht) werden gemeinsam in die
+    Sammelerfassung geladen. Der Lauf wird je Probe aus dem Library-Prep-Schritt
+    abgeleitet (nur Anzeige).
+    """
+    samples = list(
         _samples_due_for_sequencing()
         .select_related("patient", "diagnosis")
         .order_by("entry_date", "internal_id")
     )
+    runs = _library_prep_run(samples)
+    rows = [{"sample": sample, "run": runs.get(sample.pk)} for sample in samples]
     context = {
         "page_title": _("Station Sequenzierbeladung"),
         "active_section": "workflow",
-        "samples": samples,
+        "rows": rows,
+        "sample_pks": [sample.pk for sample in samples],
     }
     return render(request, "frontend/station_sequencing.html", context)
 
@@ -1181,6 +1221,161 @@ def sequencing_create(request, pk):
         "usage_rows": usage_rows,
     }
     return render(request, "frontend/sequencing_form.html", context)
+
+
+def sequencing_batch(request):
+    """Sammelerfassung der Sequenzierbeladung für alle fälligen Proben (No-JS).
+
+    Anders als Isolierung/Bibliothek ohne manuelle Auswahl: die Station lädt alle
+    fälligen Proben direkt. Drei Phasen über denselben Endpoint:
+    1. Anzeige (Datum=heute, leere Probenzeilen).
+    2. `action=calc` -> sample conc. (= Qubit × Verdünnung) und die Reads-Summe
+       berechnen, ohne zu speichern.
+    3. `action=save` -> je Probe eine Sequenzierbeladung (probenweit, NAT=keine)
+       gemeinsam in einer Transaktion anlegen; danach Weiterleitung auf die Übersicht.
+
+    Datum/Bearbeiter gelten global; FFPE/ccfNA (bp) gelten global (unter der
+    Tabelle). Der Lauf wird je Probe aus dem Library-Prep-Schritt abgeleitet (nur
+    Anzeige). sample conc. wird berechnet, nicht erfasst. Nur fällige Proben werden
+    zugelassen (serverseitige Filterung der mitgeschickten IDs).
+    """
+    if request.method != "POST":
+        return redirect("frontend:station_sequencing")
+
+    pks = request.POST.getlist("samples")
+    samples = list(
+        _samples_due_for_sequencing()
+        .select_related("patient", "diagnosis")
+        .filter(pk__in=pks)
+        .order_by("entry_date", "internal_id")
+    )
+    if not samples:
+        messages.info(request, _("Keine fälligen Proben."))
+        return redirect("frontend:station_sequencing")
+
+    action = request.POST.get("action")
+    saving = action == "save"
+    calculating = action == "calc"
+    non_initial = saving or calculating  # Werte kommen aus dem POST (Roundtrip)
+    runs = _library_prep_run(samples)
+
+    # Globale Angaben (sticky über Roundtrips).
+    step_date = (request.POST.get("step_date") or "").strip() if non_initial else timezone.localdate().isoformat()
+    initials = (request.POST.get("initials") or "").strip()
+    ffpe_bp = (request.POST.get("ffpe_bp") or "").strip()
+    ccfna_bp = (request.POST.get("ccfna_bp") or "").strip()
+
+    global_errors = {"step_date": "", "initials": ""}
+    rows, to_save, has_error, reads_total = [], [], False, 0
+
+    for sample in samples:
+        sid = sample.pk
+        vals = {f: ((request.POST.get(f"{f}_{sid}") or "").strip() if non_initial else "")
+                for f in _SEQ_INPUT_FIELDS}
+        sample_conc = _seq_sample_conc(
+            _parse_decimal(vals["measured_conc_qubit"]), _parse_decimal(vals["dilution_factor"]))
+        reads_val = _parse_decimal(vals["reads"])
+        if reads_val is not None and reads_val > 0:
+            reads_total += int(reads_val)
+        row = {
+            "sample": sample,
+            "run": runs.get(sid),
+            "names": {f: f"{f}_{sid}" for f in _SEQ_INPUT_FIELDS},
+            "vals": vals,
+            "sample_conc": str(sample_conc) if sample_conc is not None else "",
+            "errors": {},
+        }
+        if saving:
+            form = SequencingLoadingForm({
+                "step_date": step_date, "initials": initials,
+                "nucleic_acid_type": ProcessStep.NucleicAcid.NONE,
+                "measured_conc_qubit": vals["measured_conc_qubit"],
+                "dilution_factor": vals["dilution_factor"],
+                "sample_conc": str(sample_conc) if sample_conc is not None else "",
+                "estimated_library_size_bp": vals["estimated_library_size_bp"],
+                "molarity_nm": vals["molarity_nm"], "final_4nm": vals["final_4nm"],
+                "library_ul": vals["library_ul"], "reads": vals["reads"],
+                "ffpe_bp": ffpe_bp, "ccfna_bp": ccfna_bp, "remark": "",
+            })
+            if form.is_valid():
+                to_save.append((form, sample))
+            else:
+                has_error = True
+                for key, errs in form.errors.items():
+                    if key in global_errors:
+                        # Globale Felder sind für alle Zeilen identisch -> Fehler einmal übernehmen.
+                        global_errors[key] = global_errors[key] or errs[0]
+                    elif key != "sample_conc":
+                        # sample_conc wird berechnet (kein Eingabefeld) -> Fehler nicht anzeigen;
+                        # die fehlenden Eingaben (Qubit/Verdünnung) melden sich selbst.
+                        row["errors"][key] = errs[0]
+        rows.append(row)
+
+    if saving and not has_error:
+        with transaction.atomic():
+            for form, sample in to_save:
+                step = form.save(commit=False)
+                step.sample = sample
+                step.save()
+        messages.success(
+            request, _("Sequenzierbeladung für %(count)s Probe(n) erfasst.") % {"count": len(to_save)})
+        ids = ",".join(str(sample.pk) for sample in samples)
+        return HttpResponseRedirect(f"{reverse('frontend:sequencing_batch_done')}?ids={ids}")
+    if saving:
+        messages.error(request, _("Bitte die markierten Felder prüfen."))
+
+    run_labels = sorted({run.run_id for run in runs.values() if run})
+    context = {
+        "page_title": _("Sequenzierbeladung – Sammelerfassung"),
+        "active_section": "workflow",
+        "rows": rows,
+        "sample_pks": [sample.pk for sample in samples],
+        "step_date": step_date,
+        "initials": initials,
+        "ffpe_bp": ffpe_bp,
+        "ccfna_bp": ccfna_bp,
+        "reads_total": reads_total,
+        "run_label": ", ".join(run_labels) if run_labels else "—",
+        "global_errors": global_errors,
+        "employee_options": _employee_options(),
+    }
+    return render(request, "frontend/sequencing_batch.html", context)
+
+
+def sequencing_batch_done(request):
+    """Übersicht der gerade gemeinsam erfassten Sequenzierbeladungen (Proben via ?ids=)."""
+    ids = [int(x) for x in request.GET.get("ids", "").split(",") if x.strip().isdigit()]
+    steps = (
+        ProcessStep.objects
+        .filter(sample_id__in=ids, step_type=ProcessStep.StepType.SEQUENCING_LOADING)
+        .select_related("sample", "sample__patient", "initials", "sequencingloading")
+        .order_by("sample__entry_date", "sample__internal_id", "nucleic_acid_type")
+    )
+    rows, reads_total = [], 0
+    for step in steps:
+        d = step.detail
+        if d and d.reads:
+            reads_total += d.reads
+        rows.append({
+            "sample": step.sample,
+            "measured_conc_qubit": d.measured_conc_qubit if d else None,
+            "dilution_factor": d.dilution_factor if d else None,
+            "sample_conc": d.sample_conc if d else None,
+            "estimated_library_size_bp": d.estimated_library_size_bp if d else None,
+            "molarity_nm": d.molarity_nm if d else None,
+            "final_4nm": d.final_4nm if d else None,
+            "library_ul": d.library_ul if d else None,
+            "reads": d.reads if d else None,
+            "date": step.step_date,
+            "initials": step.initials,
+        })
+    context = {
+        "page_title": _("Sequenzierbeladung – Übersicht"),
+        "active_section": "workflow",
+        "rows": rows,
+        "reads_total": reads_total,
+    }
+    return render(request, "frontend/sequencing_batch_done.html", context)
 
 
 def _paginate(request, queryset, per_page=20):
