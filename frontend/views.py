@@ -777,10 +777,21 @@ def library_prep_create(request, pk):
     return render(request, "frontend/library_prep_form.html", context)
 
 
-# Per-Probe-Felder der Bibliotheks-Sammelerfassung (Bereich 1).
-_LP_ROW_FIELDS = ("panel", "i7", "i5", "dna_quantus", "dna_tapestation",
-                  "dna_fraglen", "rna_quantus", "rna_tapestation", "rna_fraglen",
-                  "comment")
+# Per-Probe-Felder der Bibliotheks-Sammelerfassung: Bereich 1 (Bibliotheksdaten)
+# und Bereich 2 (Input-Rechner). Alle Werte bleiben über Roundtrips „sticky".
+_LP_BEREICH1_FIELDS = ("panel", "i7", "i5", "dna_quantus", "dna_tapestation",
+                       "dna_fraglen", "rna_quantus", "rna_tapestation", "rna_fraglen",
+                       "comment")
+_LP_CALC_FIELDS = ("dilution", "dna_conc", "dna_ul", "h2o_ul", "endvol", "input_ng")
+_LP_ROW_FIELDS = _LP_BEREICH1_FIELDS + _LP_CALC_FIELDS
+
+# Input-Rechner: Modus-Voreinstellungen (Ziel-Input ng, Endvolumen µl).
+_LP_MODE_DEFAULTS = {
+    LibraryPrep.LibraryMode.TARGETED_DNA: (Decimal("50"), Decimal("16.5")),
+    LibraryPrep.LibraryMode.MULTIMODAL: (Decimal("100"), Decimal("11.8")),
+}
+# Kandidaten für Rundverdünnungen (1:n) bei zu hoher Konzentration.
+_LP_DILUTION_FACTORS = (10, 20, 50, 100, 200, 500, 1000)
 # Abbildung der LibraryPrepDataForm-Feldfehler auf die Zeilen-Feldnamen (DNA/RNA).
 _LP_DNA_ERR = {"index_i7": "i7", "index_i5": "i5", "conc_quantus": "dna_quantus",
                "conc_tapestation": "dna_tapestation", "fragment_length_bp": "dna_fraglen",
@@ -817,6 +828,80 @@ def _lp_data_form(vals, quantus_key, tapestation_key, fraglen_key):
     })
 
 
+def _suggest_dilution(conc, target_input):
+    """Schlägt eine Rundverdünnung (1:n) vor, sodass das DNA-Volumen in (1, 20) µl liegt."""
+    for factor in _LP_DILUTION_FACTORS:
+        dna_ul = target_input * factor / conc
+        if Decimal("1") < dna_ul < Decimal("20"):
+            return factor
+    return None
+
+
+def _input_calc(conc, target_input, end_volume, dilution):
+    """Input-Rechner einer Probe (Bereich 2).
+
+    conc: Start-DNA-Konzentration; dilution: Verdünnungsfaktor (>=1). Rückgabe als
+    Dict (dna_conc, dna_ul, h2o_ul, endvol, input_ng), auf 2 NK gerundet, oder None
+    bei fehlender/ungültiger Konzentration.
+
+    Sonderfall niedrige Konzentration: reicht das DNA-Volumen über das Endvolumen
+    hinaus, werden maximal 20 µl DNA verwendet und das Endvolumen entsprechend
+    angepasst (kein H2O); der erreichte Input ergibt sich aus 20 µl × Konzentration.
+    """
+    if conc is None or conc <= 0:
+        return None
+    q = Decimal("0.01")
+    eff_conc = conc / dilution
+    dna_ul = target_input / eff_conc
+    input_ng = target_input
+    endvol = end_volume
+    if dna_ul > endvol:
+        dna_ul = min(dna_ul, Decimal("20"))
+        endvol = dna_ul
+        h2o_ul = Decimal("0")
+        input_ng = dna_ul * eff_conc
+    else:
+        h2o_ul = endvol - dna_ul
+    return {
+        "dna_conc": eff_conc.quantize(q),
+        "dna_ul": dna_ul.quantize(q),
+        "h2o_ul": h2o_ul.quantize(q),
+        "endvol": endvol.quantize(q),
+        "input_ng": input_ng.quantize(q),
+    }
+
+
+def _lp_apply_calc(vals, start_conc, defaults):
+    """Befüllt die Bereich-2-Felder einer Zeile (mutiert `vals`).
+
+    Schlägt bei Konzentration > 50 ng/µl und sehr kleinem Pipettiervolumen (< 1 µl)
+    automatisch eine Rundverdünnung vor, sofern der Nutzer keine gesetzt hat.
+    Rückgabe: True, wenn eine Verdünnung vorgeschlagen wurde.
+    """
+    target_input, end_volume = defaults
+    if start_conc is None or start_conc <= 0:
+        return False
+    dilution = _parse_decimal(vals.get("dilution")) or Decimal("1")
+    if dilution < 1:
+        dilution = Decimal("1")
+    suggested = False
+    if dilution == 1 and start_conc > 50:
+        base = _input_calc(start_conc, target_input, end_volume, Decimal("1"))
+        if base and base["dna_ul"] < 1:
+            factor = _suggest_dilution(start_conc, target_input)
+            if factor:
+                dilution = Decimal(factor)
+                suggested = True
+    result = _input_calc(start_conc, target_input, end_volume, dilution)
+    if result is None:
+        return False
+    vals["dilution"] = (str(int(dilution)) if dilution == dilution.to_integral_value()
+                        else str(dilution))
+    for key in ("dna_conc", "dna_ul", "h2o_ul", "endvol", "input_ng"):
+        vals[key] = str(result[key])
+    return suggested
+
+
 def library_prep_batch(request):
     """Sammelerfassung der Bibliotheksdaten (Bereich 1) für mehrere Proben (No-JS).
 
@@ -845,11 +930,15 @@ def library_prep_batch(request):
         return redirect("frontend:station_library_prep")
 
     Mode = LibraryPrep.LibraryMode
-    saving = request.POST.get("action") == "save"
+    action = request.POST.get("action")
+    saving = action == "save"
+    calculating = action == "calc"
+    non_initial = saving or calculating  # Werte kommen aus dem POST (Roundtrip)
     start_dna = _isolation_dna_conc(samples)
+    defaults = _LP_MODE_DEFAULTS.get((request.POST.get("library_mode") or "").strip())
 
     # Globale Angaben (sticky über Roundtrips).
-    step_date = (request.POST.get("step_date") or "").strip() if saving else timezone.localdate().isoformat()
+    step_date = (request.POST.get("step_date") or "").strip() if non_initial else timezone.localdate().isoformat()
     initials = (request.POST.get("initials") or "").strip()
     run = (request.POST.get("run") or "").strip()
     mode = (request.POST.get("library_mode") or "").strip()
@@ -858,7 +947,7 @@ def library_prep_batch(request):
     upcr_spec = (request.POST.get("upcr_spec") or "").strip()
 
     global_errors = {"step_date": "", "initials": "", "run": "", "library_mode": ""}
-    rows, to_save, has_error = [], [], False
+    rows, to_save, has_error, any_suggestion = [], [], False, False
     initials_obj = run_obj = parsed_date = None
 
     if saving:
@@ -879,7 +968,7 @@ def library_prep_batch(request):
 
     for sample in samples:
         sid = sample.pk
-        vals = {f: ((request.POST.get(f"{f}_{sid}") or "").strip() if saving else "")
+        vals = {f: ((request.POST.get(f"{f}_{sid}") or "").strip() if non_initial else "")
                 for f in _LP_ROW_FIELDS}
         row = {
             "sample": sample,
@@ -888,13 +977,21 @@ def library_prep_batch(request):
             "vals": vals,
             "errors": {},
         }
+        if calculating and defaults is not None:
+            # Input-Rechner (Bereich 2): Felder vorbefüllen, ohne zu speichern.
+            if _lp_apply_calc(vals, start_dna.get(sid), defaults):
+                any_suggestion = True
         if saving:
             panel_obj = Panel.objects.filter(pk=vals["panel"]).first() if vals["panel"] else None
             dna_form = _lp_data_form(vals, "dna_quantus", "dna_tapestation", "dna_fraglen")
             if dna_form.is_valid():
                 to_save.append({"form": dna_form, "sample": sample,
                                 "nat": ProcessStep.NucleicAcid.DNA, "panel_obj": panel_obj,
-                                "run_spec": dna_run_spec if is_multimodal else ""})
+                                "run_spec": dna_run_spec if is_multimodal else "",
+                                "input_ng": _parse_decimal(vals["input_ng"]),
+                                "dna_ul": _parse_decimal(vals["dna_ul"]),
+                                "h2o_ul": _parse_decimal(vals["h2o_ul"]),
+                                "dilution": _parse_decimal(vals["dilution"])})
             else:
                 has_error = True
                 for key, errs in dna_form.errors.items():
@@ -924,6 +1021,14 @@ def library_prep_batch(request):
                 step.library_mode = mode
                 step.run_spec = item["run_spec"]
                 step.upcr_spec = upcr_spec if mode == Mode.TARGETED_DNA else ""
+                if item["nat"] == ProcessStep.NucleicAcid.DNA:
+                    # Input-Rechner-Ergebnisse (Bereich 2) am DNA-Schritt ablegen.
+                    step.input_ng = item.get("input_ng")
+                    step.dna_volume_ul = item.get("dna_ul")
+                    step.h2o_volume_ul = item.get("h2o_ul")
+                    dil = item.get("dilution")
+                    if dil and dil > 1:
+                        step.dilution_remark = "1:%d" % int(dil)
                 step.save()
         messages.success(
             request, _("Bibliotheksdaten für %(count)s Probe(n) erfasst.") % {"count": len(samples)})
@@ -931,6 +1036,11 @@ def library_prep_batch(request):
         return HttpResponseRedirect(f"{reverse('frontend:library_prep_batch_done')}?ids={ids}")
     if saving:
         messages.error(request, _("Bitte die markierten Felder prüfen."))
+    elif calculating:
+        if defaults is None:
+            messages.info(request, _("Bitte zuerst einen Modus wählen."))
+        elif any_suggestion:
+            messages.info(request, _("Für einige Proben wurde eine Verdünnung vorgeschlagen; bitte prüfen und ggf. anpassen."))
 
     context = {
         "page_title": _("Bibliotheksverarbeitung – Sammelerfassung"),

@@ -1086,3 +1086,33 @@ msgstr "Please select a mode."
 
 msgid "Bibliotheksdaten für %(count)s Probe(n) erfasst."
 msgstr "Library data recorded for %(count)s sample(s)."
+
+msgid "Input-Rechner"
+msgstr "Input calculator"
+
+msgid "Verdünnung (1:)"
+msgstr "Dilution (1:)"
+
+msgid "DNA (ng/µl)"
+msgstr "DNA (ng/µl)"
+
+msgid "DNA µl"
+msgstr "DNA µl"
+
+msgid "H₂O µl"
+msgstr "H₂O µl"
+
+msgid "Endvolumen µl"
+msgstr "Final volume µl"
+
+msgid "Input DNA ng"
+msgstr "Input DNA ng"
+
+msgid "Bitte zuerst einen Modus wählen."
+msgstr "Please select a mode first."
+
+msgid "Für einige Proben wurde eine Verdünnung vorgeschlagen; bitte prüfen und ggf. anpassen."
+msgstr "A dilution has been suggested for some samples; please review and adjust if needed."
+
+msgid "Voreinstellungen: Targeted DNA 50 ng / 16,5 µl · NGS Multimodal 100 ng / 11,8 µl. Bei zu hoher Konzentration wird eine Verdünnung vorgeschlagen."
+msgstr "Presets: Targeted DNA 50 ng / 16.5 µl · NGS Multimodal 100 ng / 11.8 µl. A dilution is suggested if the concentration is too high."

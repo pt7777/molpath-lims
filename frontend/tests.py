@@ -822,7 +822,7 @@ class WorkflowLibraryPrepBatchTests(TestCase):
             run_id="RUNB", run_date=date(2026, 6, 1), device=device)
         self.panel = Panel.objects.create(panel_name="TSO500")
 
-        def _due(internal_id):
+        def _due(internal_id, conc="12.00"):
             s = Sample.objects.create(
                 hist_sample_id="H-" + internal_id, internal_id=internal_id,
                 entry_date=date(2026, 6, 1), material_type="FFPE",
@@ -832,11 +832,13 @@ class WorkflowLibraryPrepBatchTests(TestCase):
             Isolation.objects.create(
                 sample=s, step_date=date(2026, 6, 3), initials=self.emp,
                 nucleic_acid_type=ProcessStep.NucleicAcid.DNA,
-                concentration=Decimal("12.00"), negative_control_ltb=True)
+                concentration=Decimal(conc), negative_control_ltb=True)
             return s
 
         self.a = _due("NGS-LPB-A")
         self.b = _due("NGS-LPB-B")
+        self.hi = _due("NGS-LPB-HI", conc="55.00")   # hohe Konzentration -> Verdünnung
+        self.lo = _due("NGS-LPB-LO", conc="2.00")    # niedrige Konzentration -> Cap 20 µl
         # Nur geschnitten -> keine Isolierung -> nicht fällig.
         self.fresh = Sample.objects.create(
             hist_sample_id="H-LPB-F", internal_id="NGS-LPB-F",
@@ -949,6 +951,64 @@ class WorkflowLibraryPrepBatchTests(TestCase):
         self.assertContains(response, "NGS-LPB-A")
         self.assertContains(response, "TSO500")          # Panel
         self.assertContains(response, "Targeted DNA")    # Modus-Label
+
+    # --- Bereich 2: Input-Rechner ---
+
+    def test_calculator_prefills_values_without_saving(self):
+        # Targeted DNA: Ziel-Input 50 ng, Endvolumen 16,5 µl; Start-DNA 12 ng/µl.
+        # DNA µl = 50/12 = 4,17; H2O = 16,5 − 4,17 = 12,33.
+        response = self.client.post(
+            reverse("frontend:library_prep_batch"),
+            {"action": "calc", "samples": [self.a.pk], "library_mode": "TARGETED_DNA"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="4.17"')    # DNA µl
+        self.assertContains(response, 'value="12.33"')   # H2O µl
+        self.assertContains(response, 'value="50.00"')   # Input DNA ng
+        self.assertFalse(
+            ProcessStep.objects.filter(step_type=ProcessStep.StepType.LIBRARY_PREP).exists())
+
+    def test_calculator_suggests_dilution_for_high_concentration(self):
+        # 55 ng/µl > 50 und DNA-Volumen 0,91 µl < 1 -> 1:10 vorschlagen (9,09 µl).
+        response = self.client.post(
+            reverse("frontend:library_prep_batch"),
+            {"action": "calc", "samples": [self.hi.pk], "library_mode": "TARGETED_DNA"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="dilution_%s"' % self.hi.pk)
+        self.assertContains(response, 'value="9.09"')        # DNA µl nach 1:10
+        self.assertContains(response, "vorgeschlagen")       # Hinweis-Message
+
+    def test_calculator_caps_dna_at_20ul_for_low_concentration(self):
+        # 2 ng/µl: DNA µl = 50/2 = 25 > Endvolumen -> auf 20 µl gekappt, Input = 40 ng.
+        response = self.client.post(
+            reverse("frontend:library_prep_batch"),
+            {"action": "calc", "samples": [self.lo.pk], "library_mode": "TARGETED_DNA"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="20.00"')   # DNA µl gekappt
+        self.assertContains(response, 'value="40.00"')   # Input = 20 × 2
+        self.assertContains(response, 'value="0.00"')    # H2O µl
+
+    def test_calculator_requires_mode(self):
+        response = self.client.post(
+            reverse("frontend:library_prep_batch"),
+            {"action": "calc", "samples": [self.a.pk]})   # ohne Modus
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "zuerst einen Modus")   # Hinweis-Message
+
+    def test_save_stores_calculated_volumes(self):
+        data = {"action": "save", "samples": [self.hi.pk],
+                "step_date": "2026-06-10", "initials": self.emp.pk, "run": self.run.pk,
+                "library_mode": "TARGETED_DNA"}
+        data.update(self._row(self.hi, i7="BC N701", i5="BC S502",
+                              dna_quantus="10.50", dna_tapestation="9.80", dna_fraglen="300",
+                              dilution="10", dna_ul="9.09", h2o_ul="7.41", input_ng="50.00"))
+        response = self.client.post(reverse("frontend:library_prep_batch"), data)
+        self.assertEqual(response.status_code, 302)
+        lp = self.hi.process_steps.get(
+            step_type=ProcessStep.StepType.LIBRARY_PREP).libraryprep
+        self.assertEqual(lp.input_ng, Decimal("50.00"))
+        self.assertEqual(lp.dna_volume_ul, Decimal("9.09"))
+        self.assertEqual(lp.h2o_volume_ul, Decimal("7.41"))
+        self.assertEqual(lp.dilution_remark, "1:10")
 
 
 class WorkflowSequencingTests(TestCase):
