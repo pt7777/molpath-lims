@@ -26,6 +26,7 @@
                 {% form_field label=_("Nachname") name="patient_last_name" value=form.patient_last_name.value error=form.patient_last_name.errors.0 required=True %}
                 {% form_field label=_("Vorname") name="patient_first_name" value=form.patient_first_name.value error=form.patient_first_name.errors.0 required=True %}
                 {% form_field label=_("Geburtsdatum") name="patient_birth_date" type="date" value=form.patient_birth_date.value error=form.patient_birth_date.errors.0 required=True %}
+                {% form_field label=_("Geschlecht") name="patient_gender" type="select" options=gender_options value=form.patient_gender.value error=form.patient_gender.errors.0 %}
                 {% form_field label=_("Diagnose") name="diagnosis" type="select" options=diagnosis_options value=form.diagnosis.value error=form.diagnosis.errors.0 required=True %}
                 {% form_field label=_("Material") name="material_type" type="select" options=material_options value=form.material_type.value error=form.material_type.errors.0 required=True %}
                 {% form_field label=_("Eingangsdatum") name="entry_date" type="date" value=form.entry_date.value error=form.entry_date.errors.0 required=True %}

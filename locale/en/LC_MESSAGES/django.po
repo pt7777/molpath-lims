@@ -1164,3 +1164,18 @@ msgstr "Material consumption (station)"
 
 msgid "Erfasst für diesen Stationslauf (alle Proben gemeinsam)."
 msgstr "Recorded for this station run (all samples together)."
+
+msgid "Geschlecht"
+msgstr "Gender"
+
+msgid "Je Probe DNA und/oder RNA erfassen."
+msgstr "Record DNA and/or RNA per sample."
+
+msgid "DNA-Konz. (ng/µl)"
+msgstr "DNA conc. (ng/µl)"
+
+msgid "RNA-Konz. (ng/µl)"
+msgstr "RNA conc. (ng/µl)"
+
+msgid "Bitte mindestens DNA- oder RNA-Konzentration angeben."
+msgstr "Please enter at least a DNA or RNA concentration."

@@ -34,11 +34,16 @@ from django.db.models import F, Prefetch, Q, Sum
 # =====================================================================
 
 class Patient(models.Model):
+    class Gender(models.TextChoices):
+        MALE = "male", "männlich"
+        FEMALE = "female", "weiblich"
+        DIVERSE = "diverse", "divers"
+
     patient_id = models.CharField(max_length=30, primary_key=True)
     last_name = models.CharField(max_length=100)
     first_name = models.CharField(max_length=100)
     birth_date = models.DateField()
-    gender = models.CharField(max_length=10, blank=True)
+    gender = models.CharField(max_length=10, choices=Gender.choices, blank=True)
 
     class Meta:
         db_table = "PATIENT"

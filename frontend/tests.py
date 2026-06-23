@@ -138,6 +138,24 @@ class SampleIntakeTests(TestCase):
         self.assertRedirects(response, self.url)
         self.assertTrue(Diagnosis.objects.filter(pk=used.pk).exists())
 
+    def test_form_has_gender_dropdown(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, 'name="patient_gender"')
+        for label in ("männlich", "weiblich", "divers"):
+            self.assertContains(response, label)
+
+    def test_gender_saved_on_patient(self):
+        response = self.client.post(self.url, self._post_data(patient_gender="female"))
+        self.assertRedirects(response, reverse("frontend:home"))
+        sample = Sample.objects.get(internal_id="NGS-100")
+        self.assertEqual(sample.patient.gender, "female")
+
+    def test_gender_is_optional(self):
+        response = self.client.post(self.url, self._post_data())
+        self.assertRedirects(response, reverse("frontend:home"))
+        sample = Sample.objects.get(internal_id="NGS-100")
+        self.assertEqual(sample.patient.gender, "")
+
 
 class SampleListTests(TestCase):
     def setUp(self):
@@ -533,41 +551,56 @@ class WorkflowIsolationBatchTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "NGS-BAT-A")
         self.assertContains(response, "NGS-BAT-B")
-        self.assertContains(response, 'name="nat_%s"' % self.a.pk)
-        self.assertContains(response, 'name="conc_%s"' % self.b.pk)
+        self.assertContains(response, 'name="dna_conc_%s"' % self.a.pk)
+        self.assertContains(response, 'name="rna_conc_%s"' % self.b.pk)
 
     def test_empty_selection_redirects(self):
         response = self.client.post(reverse("frontend:isolation_batch"), {"samples": []})
         self.assertRedirects(response, reverse("frontend:station_isolation"))
 
     def test_batch_save_creates_steps_for_all_selected(self):
+        # Probe A: DNA und RNA gemeinsam; Probe B: nur DNA.
         response = self.client.post(
             reverse("frontend:isolation_batch"),
             {"action": "save", "samples": [self.a.pk, self.b.pk],
              "step_date": "2026-06-04", "initials": self.emp.pk,
              "negative_control_ltb": "1",
-             "nat_%s" % self.a.pk: "DNA", "conc_%s" % self.a.pk: "10.00",
-             "nat_%s" % self.b.pk: "RNA", "conc_%s" % self.b.pk: "5.50"})
+             "dna_conc_%s" % self.a.pk: "10.00", "rna_conc_%s" % self.a.pk: "8.00",
+             "dna_conc_%s" % self.b.pk: "5.50", "rna_conc_%s" % self.b.pk: ""})
         self.assertRedirects(
             response,
             "%s?ids=%s,%s" % (reverse("frontend:isolation_batch_done"), self.a.pk, self.b.pk))
-        a_iso = self.a.process_steps.get(step_type=ProcessStep.StepType.ISOLATION)
-        b_iso = self.b.process_steps.get(step_type=ProcessStep.StepType.ISOLATION)
-        self.assertEqual(a_iso.nucleic_acid_type, "DNA")
-        self.assertEqual(a_iso.isolation.concentration, Decimal("10.00"))
-        self.assertTrue(a_iso.isolation.negative_control_ltb)   # global gesetzt
-        self.assertEqual(b_iso.nucleic_acid_type, "RNA")
-        self.assertEqual(b_iso.isolation.concentration, Decimal("5.50"))
+        a_nats = {s.nucleic_acid_type: s.isolation for s in
+                  self.a.process_steps.filter(step_type=ProcessStep.StepType.ISOLATION)}
+        self.assertEqual(set(a_nats), {"DNA", "RNA"})
+        self.assertEqual(a_nats["DNA"].concentration, Decimal("10.00"))
+        self.assertEqual(a_nats["RNA"].concentration, Decimal("8.00"))
+        self.assertTrue(a_nats["DNA"].negative_control_ltb)   # global gesetzt
+        b_steps = self.b.process_steps.filter(step_type=ProcessStep.StepType.ISOLATION)
+        self.assertEqual([s.nucleic_acid_type for s in b_steps], ["DNA"])
+        self.assertEqual(b_steps.get().isolation.concentration, Decimal("5.50"))
 
-    def test_batch_save_is_atomic_on_error(self):
-        # Probe B ohne Konzentration -> nichts wird angelegt (gemeinsame Transaktion).
+    def test_single_sample_can_get_both_dna_and_rna(self):
+        self.client.post(
+            reverse("frontend:isolation_batch"),
+            {"action": "save", "samples": [self.a.pk],
+             "step_date": "2026-06-04", "initials": self.emp.pk,
+             "dna_conc_%s" % self.a.pk: "12.00", "rna_conc_%s" % self.a.pk: "9.00"})
+        nats = set(self.a.process_steps.filter(
+            step_type=ProcessStep.StepType.ISOLATION).values_list(
+                "nucleic_acid_type", flat=True))
+        self.assertEqual(nats, {"DNA", "RNA"})
+
+    def test_batch_requires_at_least_one_nat(self):
+        # Probe B ohne DNA und ohne RNA -> nichts wird angelegt (gemeinsame Transaktion).
         response = self.client.post(
             reverse("frontend:isolation_batch"),
             {"action": "save", "samples": [self.a.pk, self.b.pk],
              "step_date": "2026-06-04", "initials": self.emp.pk,
-             "nat_%s" % self.a.pk: "DNA", "conc_%s" % self.a.pk: "10.00",
-             "nat_%s" % self.b.pk: "RNA", "conc_%s" % self.b.pk: ""})
+             "dna_conc_%s" % self.a.pk: "10.00", "rna_conc_%s" % self.a.pk: "",
+             "dna_conc_%s" % self.b.pk: "", "rna_conc_%s" % self.b.pk: ""})
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "mindestens DNA- oder RNA")
         self.assertFalse(
             ProcessStep.objects.filter(step_type=ProcessStep.StepType.ISOLATION).exists())
 
@@ -603,8 +636,8 @@ class WorkflowIsolationBatchTests(TestCase):
     def _valid_save(self, **extra):
         data = {"action": "save", "samples": [self.a.pk, self.b.pk],
                 "step_date": "2026-06-04", "initials": self.emp.pk,
-                "nat_%s" % self.a.pk: "DNA", "conc_%s" % self.a.pk: "10.00",
-                "nat_%s" % self.b.pk: "RNA", "conc_%s" % self.b.pk: "5.50"}
+                "dna_conc_%s" % self.a.pk: "10.00",
+                "dna_conc_%s" % self.b.pk: "5.50"}
         data.update(extra)
         return data
 

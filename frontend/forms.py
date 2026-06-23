@@ -25,6 +25,11 @@ class SampleForm(forms.ModelForm):
     patient_last_name = forms.CharField(max_length=100, label=_("Nachname"))
     patient_first_name = forms.CharField(max_length=100, label=_("Vorname"))
     patient_birth_date = forms.DateField(label=_("Geburtsdatum"))
+    # Geschlecht als Dropdown (männlich/weiblich/divers); optional.
+    patient_gender = forms.ChoiceField(
+        label=_("Geschlecht"), required=False,
+        choices=[("", _("— bitte wählen —"))] + list(Patient.Gender.choices),
+    )
 
     class Meta:
         model = Sample
@@ -56,12 +61,19 @@ class SampleForm(forms.ModelForm):
     @transaction.atomic
     def save(self, commit=True):
         sample = super().save(commit=False)
-        patient, _created = Patient.objects.get_or_create(
+        gender = self.cleaned_data.get("patient_gender") or ""
+        patient, created = Patient.objects.get_or_create(
             last_name=self.cleaned_data["patient_last_name"],
             first_name=self.cleaned_data["patient_first_name"],
             birth_date=self.cleaned_data["patient_birth_date"],
-            defaults={"patient_id": "P-" + uuid.uuid4().hex[:10].upper()},
+            defaults={"patient_id": "P-" + uuid.uuid4().hex[:10].upper(),
+                      "gender": gender},
         )
+        # Bestehenden Patienten nur ergänzen, wenn noch kein Geschlecht hinterlegt
+        # ist (kein stilles Überschreiben einer vorhandenen Angabe).
+        if not created and gender and not patient.gender:
+            patient.gender = gender
+            patient.save(update_fields=["gender"])
         sample.patient = patient
         if commit:
             sample.save()

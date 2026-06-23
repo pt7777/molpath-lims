@@ -15,8 +15,8 @@ from django.views.decorators.http import require_POST
 
 from labor.models import (
     CalendarEvent, Device, Diagnosis, Document, Employee, LibraryPrep, Panel,
-    ProcessStep, Reagent, ReagentLot, Sample, Sectioning, SequencingRun,
-    StationReagentUsage, StationRun, StockMovement, UsesReagent,
+    Patient, ProcessStep, Reagent, ReagentLot, Sample, Sectioning,
+    SequencingRun, StationReagentUsage, StationRun, StockMovement, UsesReagent,
 )
 
 from .forms import (
@@ -558,7 +558,8 @@ def isolation_batch(request):
        einer Transaktion erfasst; danach Weiterleitung auf die Übersicht.
 
     Generelle Angaben (Datum, Bearbeiter, Negativkontrolle) gelten global für
-    alle markierten Proben; Nukleinsäure und Konzentration werden je Probe erfasst.
+    alle markierten Proben; je Probe sind DNA- und/oder RNA-Konzentration erfassbar
+    (für jede angegebene wird ein eigener Schritt angelegt; mindestens eine Pflicht).
     Nur fällige Proben (Schnitte erfasst, Isolierung noch nicht) werden zugelassen.
     """
     if request.method != "POST":
@@ -582,31 +583,43 @@ def isolation_batch(request):
     # Materialverbrauch gilt stationsweit (alle Proben gemeinsam), nicht je Probe.
     usages, usage_error = _collect_reagent_usages(request.POST) if saving else ([], None)
 
+    # Je Probe sind DNA und/oder RNA erfassbar (eine Konzentration je NAT). Es wird
+    # für jede angegebene Konzentration ein eigener Isolierungs-Schritt angelegt;
+    # mindestens eine der beiden ist Pflicht.
+    DNA = ProcessStep.NucleicAcid.DNA
+    RNA = ProcessStep.NucleicAcid.RNA
     rows, to_save, has_error = [], [], False
     global_errors = {"step_date": "", "initials": ""}
     for sample in samples:
-        nat = (request.POST.get(f"nat_{sample.pk}") or "").strip() if saving else ""
-        conc = (request.POST.get(f"conc_{sample.pk}") or "").strip() if saving else ""
+        sid = sample.pk
+        dna_conc = (request.POST.get(f"dna_conc_{sid}") or "").strip() if saving else ""
+        rna_conc = (request.POST.get(f"rna_conc_{sid}") or "").strip() if saving else ""
         row = {
             "sample": sample,
-            "nat_name": f"nat_{sample.pk}", "conc_name": f"conc_{sample.pk}",
-            "nat": nat, "conc": conc, "nat_error": "", "conc_error": "",
+            "dna_name": f"dna_conc_{sid}", "rna_name": f"rna_conc_{sid}",
+            "dna_conc": dna_conc, "rna_conc": rna_conc,
+            "dna_error": "", "rna_error": "", "row_error": "",
         }
         if saving:
-            form = IsolationForm({
-                "step_date": step_date, "initials": initials,
-                "nucleic_acid_type": nat, "concentration": conc,
-                "negative_control_ltb": ltb, "remark": "",
-            })
-            if form.is_valid():
-                to_save.append((form, sample))
-            else:
+            provided = [(nat, conc, key) for nat, conc, key in (
+                (DNA, dna_conc, "dna_error"), (RNA, rna_conc, "rna_error")) if conc != ""]
+            if not provided:
                 has_error = True
-                row["nat_error"] = form.errors.get("nucleic_acid_type", [""])[0]
-                row["conc_error"] = form.errors.get("concentration", [""])[0]
-                # Globale Felder sind für alle Zeilen identisch -> Fehler einmal übernehmen.
-                for key in global_errors:
-                    global_errors[key] = global_errors[key] or form.errors.get(key, [""])[0]
+                row["row_error"] = _("Bitte mindestens DNA- oder RNA-Konzentration angeben.")
+            for nat, conc, err_key in provided:
+                form = IsolationForm({
+                    "step_date": step_date, "initials": initials,
+                    "nucleic_acid_type": nat, "concentration": conc,
+                    "negative_control_ltb": ltb, "remark": "",
+                })
+                if form.is_valid():
+                    to_save.append((form, sample))
+                else:
+                    has_error = True
+                    row[err_key] = form.errors.get("concentration", [""])[0]
+                    # Globale Felder sind für alle Zeilen identisch -> Fehler einmal übernehmen.
+                    for key in global_errors:
+                        global_errors[key] = global_errors[key] or form.errors.get(key, [""])[0]
         rows.append(row)
 
     if saving and not has_error and not usage_error:
@@ -619,7 +632,7 @@ def isolation_batch(request):
                 ProcessStep.StepType.ISOLATION, _parse_date(step_date),
                 Employee.objects.filter(pk=initials).first(), usages)
         messages.success(
-            request, _("Isolierung für %(count)s Probe(n) erfasst.") % {"count": len(to_save)})
+            request, _("Isolierung für %(count)s Probe(n) erfasst.") % {"count": len(samples)})
         return HttpResponseRedirect(_batch_done_url("frontend:isolation_batch_done", samples, run))
     if saving:
         messages.error(request, usage_error or _("Bitte die markierten Felder prüfen."))
@@ -634,7 +647,6 @@ def isolation_batch(request):
         "ltb": ltb,
         "global_errors": global_errors,
         "employee_options": _employee_options(),
-        "nat_options": _nat_options(),
         "lot_options": _reagent_lot_options(),
         "usage_rows": _reagent_usage_rows(request.POST),
     }
@@ -2197,6 +2209,7 @@ def sample_create(request):
         "form": form,
         "material_options": blank + [{"value": code, "label": label} for code, label in Sample.Material.choices],
         "diagnosis_options": blank + [{"value": str(d.pk), "label": d.diagnosis_name} for d in diagnoses],
+        "gender_options": blank + [{"value": code, "label": label} for code, label in Patient.Gender.choices],
         "diagnoses": diagnoses,
     }
     return render(request, "frontend/sample_form.html", context)
