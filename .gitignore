@@ -35,3 +35,9 @@ local_settings.py
 
 # Tailwind standalone CLI (Binary, ~40 MB – nicht committen, lokal herunterladen)
 /tools/tailwindcss.exe
+
+# Collected static files (python manage.py collectstatic)
+staticfiles/
+
+# Local tool settings
+.vibe/
