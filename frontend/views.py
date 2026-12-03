@@ -2257,9 +2257,9 @@ def components(request):
         "page_title": _("UI-Komponenten"),
         "active_section": "components",
         "material_options": [
-            {"value": "FFPE", "label": "FFPE-Gewebe"},
-            {"value": "LB", "label": "Liquid Biopsy"},
-            {"value": "FRESH", "label": "Frischgewebe"},
+            {"value": "FFPE", "label": _("FFPE-Gewebe")},
+            {"value": "LB", "label": _("Liquid Biopsy")},
+            {"value": "FRESH", "label": _("Frischgewebe")},
         ],
     }
     return render(request, "frontend/components.html", context)

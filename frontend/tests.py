@@ -2148,3 +2148,41 @@ class EmployeeWriteTests(TestCase):
     def test_detail_has_edit_link(self):
         response = self.client.get(reverse("frontend:employee_detail", args=["AB"]))
         self.assertContains(response, reverse("frontend:employee_edit", args=["AB"]))
+
+
+class EnglishInterfaceTests(TestCase):
+    """Auswahl-Bezeichnungen der Modelle und Labels mit % erscheinen in der englischen Oberfläche übersetzt."""
+
+    def setUp(self):
+        diag = Diagnosis.objects.get(diagnosis_name="NSCLC")
+        pat = Patient.objects.create(
+            patient_id="P1", last_name="Mustermann", first_name="Erika", birth_date=date(1980, 1, 1))
+        self.sample = Sample.objects.create(
+            hist_sample_id="H-1", internal_id="NGS-1", entry_date=date(2026, 6, 1),
+            material_type="FFPE", tumor_content=Decimal("30"), patient=pat, diagnosis=diag)
+
+    def _detail(self, lang):
+        return self.client.get(
+            reverse("frontend:sample_detail", args=[self.sample.pk]), HTTP_ACCEPT_LANGUAGE=lang)
+
+    def test_material_label_is_translated(self):
+        response = self._detail("en")
+        self.assertContains(response, "FFPE tissue")
+        self.assertNotContains(response, "FFPE-Gewebe")
+
+    def test_material_label_stays_german_by_default(self):
+        response = self._detail("de")
+        self.assertContains(response, "FFPE-Gewebe")
+
+    def test_label_with_percent_sign_is_translated(self):
+        response = self._detail("en")
+        self.assertContains(response, "Tumor content (%)")
+        self.assertNotContains(response, "Tumoranteil")
+
+    def test_calendar_category_is_translated(self):
+        CalendarEvent.objects.create(
+            title="Demo", category=CalendarEvent.Category.MAINTENANCE,
+            start=timezone.now() + timedelta(days=1))
+        response = self.client.get(reverse("frontend:calendar_list"), HTTP_ACCEPT_LANGUAGE="en")
+        self.assertContains(response, "Maintenance")
+        self.assertNotContains(response, "Wartung")

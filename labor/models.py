@@ -27,6 +27,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import F, Prefetch, Q, Sum
+from django.utils.translation import gettext_lazy as _
 
 
 # =====================================================================
@@ -35,9 +36,9 @@ from django.db.models import F, Prefetch, Q, Sum
 
 class Patient(models.Model):
     class Gender(models.TextChoices):
-        MALE = "male", "männlich"
-        FEMALE = "female", "weiblich"
-        DIVERSE = "diverse", "divers"
+        MALE = "male", _("männlich")
+        FEMALE = "female", _("weiblich")
+        DIVERSE = "diverse", _("divers")
 
     patient_id = models.CharField(max_length=30, primary_key=True)
     last_name = models.CharField(max_length=100)
@@ -246,9 +247,9 @@ class SampleQuerySet(models.QuerySet):
 
 class Sample(models.Model):
     class Material(models.TextChoices):
-        FFPE = "FFPE", "FFPE-Gewebe"
-        LIQUID_BIOPSY = "LB", "Liquid Biopsy"
-        FRESH = "FRESH", "Frischgewebe"
+        FFPE = "FFPE", _("FFPE-Gewebe")
+        LIQUID_BIOPSY = "LB", _("Liquid Biopsy")
+        FRESH = "FRESH", _("Frischgewebe")
 
     sample_id = models.AutoField(primary_key=True)
     hist_sample_id = models.CharField(max_length=30)
@@ -316,15 +317,15 @@ class ProcessStep(models.Model):
     """
 
     class StepType(models.TextChoices):
-        SECTIONING = "SECTIONING", "Schnitte"
-        ISOLATION = "ISOLATION", "Isolierung"
-        LIBRARY_PREP = "LIBRARY_PREP", "Bibliotheksvorbereitung"
-        SEQUENCING_LOADING = "SEQUENCING_LOADING", "Sequenzierbeladung"
+        SECTIONING = "SECTIONING", _("Schnitte")
+        ISOLATION = "ISOLATION", _("Isolierung")
+        LIBRARY_PREP = "LIBRARY_PREP", _("Bibliotheksvorbereitung")
+        SEQUENCING_LOADING = "SEQUENCING_LOADING", _("Sequenzierbeladung")
 
     class NucleicAcid(models.TextChoices):
-        DNA = "DNA", "DNA"
-        RNA = "RNA", "RNA"
-        NONE = "NONE", "keine (probenweit)"
+        DNA = "DNA", _("DNA")
+        RNA = "RNA", _("RNA")
+        NONE = "NONE", _("keine (probenweit)")
 
     _SUBTYPE_ACCESSOR = {
         StepType.SECTIONING: "sectioning",
@@ -412,8 +413,8 @@ class LibraryPrep(ProcessStep):
     """Schritt 4: Library Preparation (je Nukleinsaeure)."""
 
     class LibraryMode(models.TextChoices):
-        MULTIMODAL = "MULTIMODAL", "NGS Multimodal"
-        TARGETED_DNA = "TARGETED_DNA", "Targeted DNA"
+        MULTIMODAL = "MULTIMODAL", _("NGS Multimodal")
+        TARGETED_DNA = "TARGETED_DNA", _("Targeted DNA")
 
     run = models.ForeignKey(
         SequencingRun, on_delete=models.PROTECT, related_name="library_preps",
@@ -615,11 +616,11 @@ class Document(models.Model):
     """
 
     class Category(models.TextChoices):
-        SOP = "SOP", "SOP / Arbeitsanweisung"
-        PROTOCOL = "PROTOCOL", "Protokoll"
-        FORM = "FORM", "Formular"
-        MANUAL = "MANUAL", "Handbuch"
-        OTHER = "OTHER", "Sonstiges"
+        SOP = "SOP", _("SOP / Arbeitsanweisung")
+        PROTOCOL = "PROTOCOL", _("Protokoll")
+        FORM = "FORM", _("Formular")
+        MANUAL = "MANUAL", _("Handbuch")
+        OTHER = "OTHER", _("Sonstiges")
 
     document_id = models.AutoField(primary_key=True)
     title = models.CharField(max_length=200)
@@ -653,11 +654,11 @@ class CalendarEvent(models.Model):
     """
 
     class Category(models.TextChoices):
-        MAINTENANCE = "MAINTENANCE", "Wartung"
-        TRAINING = "TRAINING", "Schulung"
-        DEADLINE = "DEADLINE", "Frist"
-        MEETING = "MEETING", "Besprechung"
-        OTHER = "OTHER", "Sonstiges"
+        MAINTENANCE = "MAINTENANCE", _("Wartung")
+        TRAINING = "TRAINING", _("Schulung")
+        DEADLINE = "DEADLINE", _("Frist")
+        MEETING = "MEETING", _("Besprechung")
+        OTHER = "OTHER", _("Sonstiges")
 
     event_id = models.AutoField(primary_key=True)
     title = models.CharField(max_length=200)
@@ -704,8 +705,8 @@ class StockMovement(models.Model):
     """
 
     class MovementType(models.TextChoices):
-        IN = "IN", "Zugang"
-        OUT = "OUT", "Abgang"
+        IN = "IN", _("Zugang")
+        OUT = "OUT", _("Abgang")
 
     movement_id = models.AutoField(primary_key=True)
     reagent = models.ForeignKey(

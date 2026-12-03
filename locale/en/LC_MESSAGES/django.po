@@ -175,8 +175,8 @@ msgstr "Diagnosis"
 msgid "Eingangsdatum"
 msgstr "Entry date"
 
-msgid "Tumoranteil (%)"
-msgstr "Tumor content (%)"
+msgid "Tumoranteil (%%)"
+msgstr "Tumor content (%%)"
 
 msgid "Bei Liquid Biopsy leer lassen."
 msgstr "Leave empty for liquid biopsy."
@@ -1179,3 +1179,93 @@ msgstr "RNA conc. (ng/µl)"
 
 msgid "Bitte mindestens DNA- oder RNA-Konzentration angeben."
 msgstr "Please enter at least a DNA or RNA concentration."
+
+msgid "männlich"
+msgstr "male"
+
+msgid "weiblich"
+msgstr "female"
+
+msgid "divers"
+msgstr "diverse"
+
+msgid "FFPE-Gewebe"
+msgstr "FFPE tissue"
+
+msgid "Liquid Biopsy"
+msgstr "Liquid biopsy"
+
+msgid "Frischgewebe"
+msgstr "Fresh tissue"
+
+msgid "DNA"
+msgstr "DNA"
+
+msgid "RNA"
+msgstr "RNA"
+
+msgid "keine (probenweit)"
+msgstr "none (sample-wide)"
+
+msgid "NGS Multimodal"
+msgstr "NGS Multimodal"
+
+msgid "Targeted DNA"
+msgstr "Targeted DNA"
+
+msgid "SOP / Arbeitsanweisung"
+msgstr "SOP / work instruction"
+
+msgid "Protokoll"
+msgstr "Protocol"
+
+msgid "Formular"
+msgstr "Form"
+
+msgid "Handbuch"
+msgstr "Manual"
+
+msgid "Sonstiges"
+msgstr "Other"
+
+msgid "Wartung"
+msgstr "Maintenance"
+
+msgid "Schulung"
+msgstr "Training"
+
+msgid "Frist"
+msgstr "Deadline"
+
+msgid "Besprechung"
+msgstr "Meeting"
+
+msgid "Baukasten für die weiteren Module – noch ohne echte Daten."
+msgstr "Building blocks for further modules – no real data yet."
+
+msgid "Proben heute"
+msgstr "Samples today"
+
+msgid "+6 ggü. gestern"
+msgstr "+6 vs. yesterday"
+
+msgid "Reagenzien unter Minimum"
+msgstr "Reagents below minimum"
+
+msgid "Beispieldaten"
+msgstr "Example data"
+
+msgid "Beispielformular"
+msgstr "Example form"
+
+msgid "z. B. NGS-DEMO-0182"
+msgstr "e.g. NGS-DEMO-0182"
+
+msgid "Histo-ID"
+msgstr "Histology ID"
+
+msgid "Diese ID existiert bereits."
+msgstr "This ID already exists."
+
+msgid "Beispiel-Button"
+msgstr "Example button"

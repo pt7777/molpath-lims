@@ -2,10 +2,12 @@
 {% load i18n ui %}
 
 {% block content %}
+{# Über {% translate ... as %}, weil _("…(%)") in Tag-Argumenten das % verdoppeln würde. #}
+{% translate "Tumoranteil (%)" as lbl_tumor %}
 <div class="mb-6">
     <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{% translate "UI-Komponenten" %}</h2>
     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-        Baukasten für die weiteren Module – noch ohne echte Daten.
+        {% translate "Baukasten für die weiteren Module – noch ohne echte Daten." %}
     </p>
 </div>
 
@@ -15,10 +17,10 @@
     <section>
         <h3 class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">stat_card</h3>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {% stat_card label="Proben heute" value="24" hint="+6 ggü. gestern" icon="tube" %}
-            {% stat_card label="Laufende NGS-Läufe" value="3" icon="devices" %}
-            {% stat_card label="Reagenzien unter Minimum" value="5" hint="Nachbestellung prüfen" icon="devices" %}
-            {% stat_card label="Offene Aufgaben" value="11" icon="home" %}
+            {% stat_card label=_("Proben heute") value="24" hint=_("+6 ggü. gestern") icon="tube" %}
+            {% stat_card label=_("Laufende NGS-Läufe") value="3" icon="devices" %}
+            {% stat_card label=_("Reagenzien unter Minimum") value="5" hint=_("Nachbestellung prüfen") icon="devices" %}
+            {% stat_card label=_("Offene Aufgaben") value="11" icon="home" %}
         </div>
     </section>
 
@@ -37,14 +39,14 @@
     {# 3) Karte mit Tabelle als Slot-Inhalt #}
     <section>
         <h3 class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">card + table</h3>
-        {% card title="Proben im Workflow" subtitle="Beispieldaten" %}
+        {% card title=_("Proben im Workflow") subtitle=_("Beispieldaten") %}
             {% table %}
             <thead class="bg-slate-50 dark:bg-slate-900/40">
                 <tr>
-                    <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">Interne ID</th>
-                    <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">Material</th>
-                    <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">Eingang</th>
-                    <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">Status</th>
+                    <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Interne ID" %}</th>
+                    <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Material" %}</th>
+                    <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Eingang" %}</th>
+                    <th class="px-4 py-3 font-medium text-slate-500 dark:text-slate-400">{% translate "Status" %}</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
@@ -56,13 +58,13 @@
                 </tr>
                 <tr>
                     <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">LB-DEMO-0042</td>
-                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">Liquid Biopsy</td>
+                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{% translate "Liquid Biopsy" %}</td>
                     <td class="px-4 py-3 text-slate-700 dark:text-slate-300">18.06.2026</td>
                     <td class="px-4 py-3">{% status_badge "completed" %}</td>
                 </tr>
                 <tr>
                     <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">NGS-DEMO-0179</td>
-                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">Frischgewebe</td>
+                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{% translate "Frischgewebe" %}</td>
                     <td class="px-4 py-3 text-slate-700 dark:text-slate-300">18.06.2026</td>
                     <td class="px-4 py-3">{% status_badge "failed" %}</td>
                 </tr>
@@ -74,17 +76,17 @@
     {# 4) Formularfelder #}
     <section>
         <h3 class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">form_field</h3>
-        {% card title="Beispielformular" %}
+        {% card title=_("Beispielformular") %}
             <form action="#" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {% form_field label="Interne ID" name="internal_id" placeholder="z. B. NGS-DEMO-0182" required=True %}
-                {% form_field label="Material" name="material" type="select" options=material_options %}
-                {% form_field label="Eingangsdatum" name="entry_date" type="date" %}
-                {% form_field label="Tumoranteil (%)" name="tumor_content" type="number" help="Bei Liquid Biopsy leer lassen." %}
-                {% form_field label="Histo-ID" name="hist_id" value="H-DEMO-5512" error="Diese ID existiert bereits." %}
-                {% form_field label="Bemerkung" name="remark" type="textarea" placeholder="Optionale Notiz …" %}
+                {% form_field label=_("Interne ID") name="internal_id" placeholder=_("z. B. NGS-DEMO-0182") required=True %}
+                {% form_field label=_("Material") name="material" type="select" options=material_options %}
+                {% form_field label=_("Eingangsdatum") name="entry_date" type="date" %}
+                {% form_field label=lbl_tumor name="tumor_content" type="number" help=_("Bei Liquid Biopsy leer lassen.") %}
+                {% form_field label=_("Histo-ID") name="hist_id" value="H-DEMO-5512" error=_("Diese ID existiert bereits.") %}
+                {% form_field label=_("Bemerkung") name="remark" type="textarea" placeholder=_("Optionale Notiz …") %}
                 <div class="sm:col-span-2">
                     <button type="button" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong">
-                        Beispiel-Button
+                        {% translate "Beispiel-Button" %}
                     </button>
                 </div>
             </form>
