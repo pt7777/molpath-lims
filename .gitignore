@@ -41,3 +41,6 @@ staticfiles/
 
 # Local tool settings
 .vibe/
+
+# README screenshots (fictitious demo data)
+!docs/screenshots/*.png
